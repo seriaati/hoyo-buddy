@@ -330,7 +330,7 @@ async def init(agent_id: int, *, version: str | None, force: bool) -> None:
             version = (await _get_json(session, f"{NANOKA_URL}/manifest.json"))["zzz"]["latest"]
         char = await _get_json(session, f"{NANOKA_URL}/zzz/{version}/en/character/{agent_id}.json")
         name: str = char["name"]
-        full_name: str = char["partner_info"]["full_name"]
+        full_name: str = char["partner_info"].get("full_name", UNKNOWN_TEXT)
 
         cards: dict[str, dict[str, Any]] = {}
         for i, (skin_id, skin) in enumerate(char["skin"].items()):

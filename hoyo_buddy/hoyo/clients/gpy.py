@@ -653,7 +653,8 @@ class GenshinClient(ProxyGenshinClient):
             id=agent.id,
             name=agent.name,
             level=agent.level,
-            element=ZZZ_ENKA_ELEMENT_TO_ZZZ_ELEMENT_TYPE[agent.elements[0]],
+            element=ZZZ_ENKA_ELEMENT_TO_ZZZ_ELEMENT_TYPE.get(agent.elements[0])
+            or ZZZ_ENKA_ELEMENT_TO_ZZZ_ELEMENT_TYPE[agent.elements[-1]],
             w_engine=w_engine,
             properties=props,
             discs=discs,

@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
@@ -829,8 +829,8 @@ speed = [
 
 [[package]]
 name = "enka"
-version = "2.6.1"
-source = { git = "https://github.com/seriaati/enka-py#7c938ff2162411a0e29f4dbc6117f78a7509df7a" }
+version = "2.8.0"
+source = { git = "https://github.com/seriaati/enka-py#d16ade808921c6596e2e1ac754db931c66178ca5" }
 dependencies = [
     { name = "aiofiles" },
     { name = "aiohttp" },

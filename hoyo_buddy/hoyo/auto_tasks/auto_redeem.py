@@ -153,7 +153,11 @@ class AutoRedeem(AutoTaskMixin):
             client.set_lang(locale)
 
             embed = await account.client.redeem_codes(
-                codes, locale=locale, blur=False, skip_redeemed=skip_redeemed
+                codes,
+                locale=locale,
+                blur=False,
+                skip_redeemed=skip_redeemed,
+                hide_region_locked=True,
             )
             if embed is None:
                 return None

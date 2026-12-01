@@ -704,7 +704,13 @@ class GenshinClient(ProxyGenshinClient):
         await self._account.save(update_fields=("cookies",))
 
     async def redeem_codes(
-        self, codes: Sequence[str], *, locale: Locale, blur: bool = True, skip_redeemed: bool = True
+        self,
+        codes: Sequence[str],
+        *,
+        locale: Locale,
+        blur: bool = True,
+        skip_redeemed: bool = True,
+        hide_region_locked: bool = False,
     ) -> DefaultEmbed | None:
         """Redeem multiple codes and return an embed with the results."""
         if not codes:
@@ -718,7 +724,14 @@ class GenshinClient(ProxyGenshinClient):
             ):
                 continue
 
-            msg, success = await self.redeem_code(code.strip(), locale=locale)
+            try:
+                msg, success = await self.redeem_code(
+                    code.strip(), locale=locale, raise_region_lock=hide_region_locked
+                )
+            except genshin.errors.RedemptionRegionLock:
+                await sleep("redeem")
+                continue
+
             results.append((code, msg, success))
             await sleep("redeem")
 
@@ -757,8 +770,17 @@ class GenshinClient(ProxyGenshinClient):
             return embed.description
         return f"{embed.title}\n{embed.description}"
 
-    async def redeem_code(self, code: str, *, locale: Locale) -> tuple[str, bool]:
-        """Redeem a code, return a message and a boolean indicating success."""
+    async def redeem_code(
+        self, code: str, *, locale: Locale, raise_region_lock: bool = False
+    ) -> tuple[str, bool]:
+        """Redeem a code, return a message and a boolean indicating success.
+
+        Args:
+            code: The code to redeem.
+            locale: Locale of the returned message.
+            raise_region_lock: Re-raise RedemptionRegionLock (after saving the code as redeemed)
+                instead of returning its error message.
+        """
         success = False
 
         try:
@@ -776,10 +798,12 @@ class GenshinClient(ProxyGenshinClient):
         except genshin.RedemptionCooldown:
             # sleep then retry
             await sleep("redeem")
-            return await self.redeem_code(code, locale=locale)
+            return await self.redeem_code(code, locale=locale, raise_region_lock=raise_region_lock)
         except Exception as e:
             if isinstance(e, genshin.RedemptionException):
                 await self._add_to_redeemed_codes(code)
+            if raise_region_lock and isinstance(e, genshin.errors.RedemptionRegionLock):
+                raise
 
             msg = self._handle_redeem_error(e, locale)
         else:

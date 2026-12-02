@@ -957,6 +957,9 @@ lunar_arcana_owned_count: "Owned: ×{count}"
 lunar_arcana_card_locked: Not obtained yet
 custom_image_limit_error_title: Custom image limit reached
 custom_image_limit_error_message: "You can add up to {limit} custom images per character. Sponsors can add as many as they want, use </sponsor> to learn more."
+account_limit_error_title: Account limit reached
+account_limit_error_message: "You can add up to {limit} accounts. Sponsors can add as many as they want, use </sponsor> to learn more.\n\nYou can still log in again to refresh the cookies of accounts you've already added."
+account_relogin_button_label: Log in again
 ai_image_limit_error_title: Daily AI image limit reached
 ai_image_limit_error_message: "You can generate up to {limit} AI images per day, the limit resets {reset_time}. Sponsors can generate as many as they want, use </sponsor> to learn more."
 supporter_command_desc: View sponsor perks and your sponsor status

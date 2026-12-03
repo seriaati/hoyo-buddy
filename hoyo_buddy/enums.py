@@ -174,12 +174,11 @@ class LeaderboardType(StrEnum):
     THEATER_DMG = "theater_dmg_lb_title"
 
 
-class MimoPointSaving(StrEnum):
-    """Which shop currency items sponsors' auto draw saves points for."""
+class MimoBuyScope(StrEnum):
+    """Which shop currency items mimo auto buy buys."""
 
     ALL = "all"
     MOST_EXPENSIVE = "most_expensive"
-    OFF = "off"
 
 
 class OpenGameLabel(StrEnum):

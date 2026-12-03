@@ -45,7 +45,7 @@ from hoyo_buddy.constants import (
 )
 from hoyo_buddy.db import JSONFile
 from hoyo_buddy.embeds import DefaultEmbed
-from hoyo_buddy.enums import Game, GenshinElement, Locale
+from hoyo_buddy.enums import Game, GenshinElement, Locale, MimoBuyScope
 from hoyo_buddy.exceptions import HoyoBuddyError, NoCardDataError
 from hoyo_buddy.hoyo.clients.yatta import YattaAPIClient
 from hoyo_buddy.l10n import LocaleStr
@@ -984,7 +984,7 @@ class GenshinClient(ProxyGenshinClient):
         )
 
     async def get_mimo_valuables(
-        self, *, game_id: int, version_id: int
+        self, *, game_id: int, version_id: int, scope: MimoBuyScope = MimoBuyScope.ALL
     ) -> list[genshin.models.MimoShopItem]:
         """Get the shop's currency items with English names, from most to least expensive."""
         original_lang = self.lang
@@ -997,7 +997,11 @@ class GenshinClient(ProxyGenshinClient):
         valuables = [
             item for item in items if any(kw in item.name for kw in MIMO_VALUABLE_KEYWORDS)
         ]
-        return sorted(valuables, key=lambda item: item.cost, reverse=True)
+        valuables.sort(key=lambda item: item.cost, reverse=True)
+        # Picked regardless of stock: once the top item is bought out, nothing cheaper replaces it
+        if scope is MimoBuyScope.MOST_EXPENSIVE:
+            return valuables[:1]
+        return valuables
 
     async def _localize_mimo_items(
         self,
@@ -1014,20 +1018,20 @@ class GenshinClient(ProxyGenshinClient):
         return [(localized.get(item.id, item), code) for item, code in bought]
 
     async def buy_mimo_valuables(
-        self, *, game_id: int, version_id: int
+        self, *, game_id: int, version_id: int, scope: MimoBuyScope, keep_points: int
     ) -> list[tuple[genshin.models.MimoShopItem, str]]:
         bought: list[tuple[genshin.models.MimoShopItem, str]] = []
 
         points = await self.get_mimo_point_count()
         await sleep("mimo_shop")
 
-        items = await self.get_mimo_valuables(game_id=game_id, version_id=version_id)
+        items = await self.get_mimo_valuables(game_id=game_id, version_id=version_id, scope=scope)
         await sleep("mimo_shop")
 
         for item in items:
             if (
                 item.status is genshin.models.MimoShopItemStatus.EXCHANGEABLE
-                and item.cost <= points
+                and points - item.cost >= keep_points
             ):
                 try:
                     code = await self.buy_mimo_shop_item(

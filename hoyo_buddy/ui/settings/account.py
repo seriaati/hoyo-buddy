@@ -10,7 +10,7 @@ from hoyo_buddy.constants import (
     AUTO_REDEEM_SUPPORT_GAMES,
     MIMO_AUTO_DRAW_SUPPORT_GAMES,
 )
-from hoyo_buddy.enums import Game, MimoPointSaving, Platform
+from hoyo_buddy.enums import Game, MimoBuyScope, Platform
 from hoyo_buddy.exceptions import SponsorPerkError
 from hoyo_buddy.l10n import LocaleStr
 
@@ -53,28 +53,73 @@ class MinimumPointsButton(ui.Button["SettingsView"]):
         await self.view.update(i)
 
 
-class MimoPointSavingSelect(ui.Select["SettingsView"]):
-    def __init__(self, *, current: MimoPointSaving, is_supporter: bool) -> None:
+class MimoAutoBuySelect(ui.Select["SettingsView"]):
+    def __init__(self, *, account: HoyoAccount) -> None:
+        current = account.mimo_buy_scope.value if account.mimo_auto_buy else "off"
         super().__init__(
-            custom_id="mimo_point_saving_select",
+            custom_id="mimo_auto_buy_select",
             options=[
                 ui.SelectOption(
-                    label=LocaleStr(key=f"mimo_point_saving.{saving.value}"),
-                    value=saving.value,
-                    default=is_supporter and saving is current,
-                )
-                for saving in MimoPointSaving
+                    label=LocaleStr(key="disabled_label"), value="off", default=current == "off"
+                ),
+                *(
+                    ui.SelectOption(
+                        label=LocaleStr(key=f"mimo_auto_buy.{scope.value}"),
+                        value=scope.value,
+                        default=current == scope.value,
+                    )
+                    for scope in MimoBuyScope
+                ),
             ],
-            placeholder=LocaleStr(key="mimo_point_saving.placeholder"),
+        )
+
+    async def callback(self, i: Interaction) -> None:
+        account = self.view.account
+        account.mimo_auto_buy = self.values[0] != "off"
+        if account.mimo_auto_buy:
+            account.mimo_buy_scope = MimoBuyScope(self.values[0])
+        await account.save(update_fields=("mimo_auto_buy", "mimo_buy_scope"))
+        await self.view.update(i)
+
+
+class MimoAutoDrawSelect(ui.Select["SettingsView"]):
+    def __init__(self, *, account: HoyoAccount, is_supporter: bool) -> None:
+        if not account.mimo_auto_draw:
+            current = "off"
+        elif is_supporter and account.mimo_draw_spare_only:
+            current = "spare_only"
+        else:
+            current = "always"
+
+        super().__init__(
+            custom_id="mimo_auto_draw_select",
+            options=[
+                ui.SelectOption(
+                    label=LocaleStr(key="disabled_label"), value="off", default=current == "off"
+                ),
+                *(
+                    ui.SelectOption(
+                        label=LocaleStr(key=f"mimo_auto_draw.{value}"),
+                        value=value,
+                        default=current == value,
+                    )
+                    for value in ("always", "spare_only")
+                ),
+            ],
+            disabled=account.game not in MIMO_AUTO_DRAW_SUPPORT_GAMES,
         )
         self.is_supporter = is_supporter
 
     async def callback(self, i: Interaction) -> None:
-        if not self.is_supporter:
-            raise SponsorPerkError(message=LocaleStr(key="mimo_point_saving.sponsor_perk_message"))
+        value = self.values[0]
+        if value == "spare_only" and not self.is_supporter:
+            raise SponsorPerkError(message=LocaleStr(key="mimo_auto_draw.sponsor_perk_message"))
 
-        self.view.account.mimo_point_saving = MimoPointSaving(self.values[0])
-        await self.view.account.save(update_fields=("mimo_point_saving",))
+        account = self.view.account
+        account.mimo_auto_draw = value != "off"
+        if account.mimo_auto_draw:
+            account.mimo_draw_spare_only = value == "spare_only"
+        await account.save(update_fields=("mimo_auto_draw", "mimo_draw_spare_only"))
         await self.view.update(i)
 
 
@@ -188,34 +233,26 @@ class MimoSettingsContainer(ui.DefaultContainer["SettingsView"]):
             ),
             discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
             discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
-            ui.Section(
-                ui.TextDisplay(
-                    LocaleStr(
-                        custom_str="### {emoji} {title}\n{desc}",
-                        emoji=emojis.SHOPPING_CART,
-                        title=LocaleStr(key="mimo_auto_buy_button_label"),
-                        desc=LocaleStr(key="mimo_auto_buy_desc"),
-                    )
-                ),
-                accessory=AccountToggleButton(attr="mimo_auto_buy", current=account.mimo_auto_buy),
+            ui.TextDisplay(
+                LocaleStr(
+                    custom_str="### {emoji} {title}\n{desc}",
+                    emoji=emojis.SHOPPING_CART,
+                    title=LocaleStr(key="mimo_auto_buy_button_label"),
+                    desc=LocaleStr(key="mimo_auto_buy_desc"),
+                )
             ),
+            ui.ActionRow(MimoAutoBuySelect(account=account)),
             discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
             discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
-            ui.Section(
-                ui.TextDisplay(
-                    LocaleStr(
-                        custom_str="### {emoji} {title}\n{desc}",
-                        emoji=emojis.PAYMENTS,
-                        title=LocaleStr(key="mimo_auto_draw_button_label"),
-                        desc=LocaleStr(key="mimo_auto_draw_desc"),
-                    )
-                ),
-                accessory=AccountToggleButton(
-                    attr="mimo_auto_draw",
-                    current=account.mimo_auto_draw,
-                    disabled=account.game not in MIMO_AUTO_DRAW_SUPPORT_GAMES,
-                ),
+            ui.TextDisplay(
+                LocaleStr(
+                    custom_str="### {emoji} {title}\n{desc}",
+                    emoji=emojis.PAYMENTS,
+                    title=LocaleStr(key="mimo_auto_draw_button_label"),
+                    desc=LocaleStr(key="mimo_auto_draw_desc"),
+                )
             ),
+            ui.ActionRow(MimoAutoDrawSelect(account=account, is_supporter=is_supporter)),
             discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
             discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
             ui.Section(
@@ -228,18 +265,5 @@ class MimoSettingsContainer(ui.DefaultContainer["SettingsView"]):
                     )
                 ),
                 accessory=MinimumPointsButton(current=account.mimo_minimum_point),
-            ),
-            discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
-            discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
-            ui.TextDisplay(
-                LocaleStr(
-                    custom_str="### {emoji} {title}\n{desc}",
-                    emoji=emojis.MIMO_POINT_EMOJIS[account.game],
-                    title=LocaleStr(key="mimo_point_saving.title"),
-                    desc=LocaleStr(key="mimo_point_saving.desc"),
-                )
-            ),
-            ui.ActionRow(
-                MimoPointSavingSelect(current=account.mimo_point_saving, is_supporter=is_supporter)
             ),
         )

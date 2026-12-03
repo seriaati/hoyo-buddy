@@ -137,9 +137,13 @@ class MimoRestockSnipe(AutoMimoMixin):
         client.use_proxy = True
         client.set_lang(locale)
 
-        points = await client.get_mimo_point_count()
-        items = await client.get_mimo_valuables(game_id=game_id, version_id=version_id)
-        targets = [item for item in items if is_mimo_item_obtainable(item) and item.cost <= points]
+        spendable = await client.get_mimo_point_count() - account.mimo_minimum_point
+        items = await client.get_mimo_valuables(
+            game_id=game_id, version_id=version_id, scope=account.mimo_buy_scope
+        )
+        targets = [
+            item for item in items if is_mimo_item_obtainable(item) and item.cost <= spendable
+        ]
         if not targets:
             return
 
@@ -148,7 +152,7 @@ class MimoRestockSnipe(AutoMimoMixin):
             targets,
             game_id=game_id,
             version_id=version_id,
-            points=points,
+            points=spendable,
             deadline=restock_at + SNIPE_DURATION,
         )
         if not bought:

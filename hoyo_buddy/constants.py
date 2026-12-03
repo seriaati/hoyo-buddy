@@ -692,6 +692,7 @@ ZZZ_ENKA_ELEMENT_TO_ZZZ_ELEMENT_TYPE = {
     enka.zzz.Element.FIRE_FROST: genshin.models.ZZZElementType.ICE,  # Miyabi element
     enka.zzz.Element.AURIC_ETHER: genshin.models.ZZZElementType.ETHER,  # Yi Xuan element
     enka.zzz.Element.ZHEN_ASSAULT: genshin.models.ZZZElementType.PHYSICAL,  # YSG element
+    enka.zzz.Element.GENESIS_FLARE: genshin.models.ZZZElementType.FIRE,  # Sunbringer element
     enka.zzz.Element.WIND: genshin.models.ZZZElementType.WIND,
     enka.zzz.Element.LUMIFLUX: genshin.models.ZZZElementType.LUMIFLUX,
 }

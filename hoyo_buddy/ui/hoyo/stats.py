@@ -35,7 +35,7 @@ class StatsView(View):
     ) -> None:
         super().__init__(author=author, locale=locale)
         self.accounts = accounts
-        self.account = next((acc for acc in accounts if acc.uid == current_account_id), accounts[0])
+        self.account = next((acc for acc in accounts if acc.id == current_account_id), accounts[0])
         self.add_item(AccountSwitcher(accounts, self.account))
 
     def _get_user_embed(

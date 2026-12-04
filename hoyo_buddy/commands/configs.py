@@ -251,7 +251,7 @@ COMMANDS: dict[CommandName, CommandConfig] = {
         description=locale_str("Traveling Mimo event management", key="mimo_cmd_desc"),
     ),
     "web-events": CommandConfig(
-        games=(Game.GENSHIN, Game.STARRAIL, Game.ZZZ, Game.HONKAI, Game.TOT),
+        games=(Game.GENSHIN, Game.STARRAIL, Game.ZZZ, Game.HONKAI, Game.TOT, Game.PETIT_PLANET),
         description=locale_str(
             "View ongoing web events and set notifier", key="web_events_cmd_desc"
         ),

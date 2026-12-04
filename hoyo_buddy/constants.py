@@ -1289,7 +1289,7 @@ def get_open_game_url(*, region: OpenGameRegion, game: OpenGameGame) -> URL:
     return url
 
 
-AUTO_REDEEM_SUPPORT_GAMES = (Game.GENSHIN, Game.STARRAIL, Game.ZZZ)
+AUTO_REDEEM_SUPPORT_GAMES = (Game.GENSHIN, Game.STARRAIL, Game.ZZZ, Game.PETIT_PLANET)
 MIMO_SUPPORT_GAMES = (Game.GENSHIN, Game.STARRAIL, Game.ZZZ)
 MIMO_AUTO_DRAW_SUPPORT_GAMES = (Game.STARRAIL, Game.ZZZ)
 MIMO_AUTO_FINISH_TASK_TYPES: Final[set[int | genshin.models.MimoTaskType]] = {

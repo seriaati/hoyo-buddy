@@ -830,7 +830,7 @@ speed = [
 [[package]]
 name = "enka"
 version = "2.8.0"
-source = { git = "https://github.com/seriaati/enka-py#de91a54c14bf7a7b0519c2a34b165d7b463bba0b" }
+source = { git = "https://github.com/seriaati/enka-py#c7884f82c86cd241ecc3a70457e3b799c8c7d36e" }
 dependencies = [
     { name = "aiofiles" },
     { name = "aiohttp" },

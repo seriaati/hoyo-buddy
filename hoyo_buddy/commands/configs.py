@@ -204,7 +204,7 @@ COMMANDS: dict[CommandName, CommandConfig] = {
         ),
     ),
     "check-in": CommandConfig(
-        games=(Game.GENSHIN, Game.STARRAIL, Game.ZZZ, Game.HONKAI, Game.TOT),
+        games=(Game.GENSHIN, Game.STARRAIL, Game.ZZZ, Game.HONKAI, Game.TOT, Game.PETIT_PLANET),
         description=locale_str("Game daily check-in", key="checkin_command_description"),
     ),
     "notes": CommandConfig(

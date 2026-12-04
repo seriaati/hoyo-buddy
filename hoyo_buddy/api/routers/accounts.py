@@ -181,10 +181,13 @@ async def submit_accounts(
         if sponsor_only_games:
             raise HTTPException(
                 status_code=403,
-                detail=(
-                    f"Adding {', '.join(sponsor_only_games)} accounts is currently "
-                    "sponsor-only, use /sponsor to learn more."
-                ),
+                detail={
+                    "code": "sponsor_only_game",
+                    "message": (
+                        f"Adding {', '.join(sponsor_only_games)} accounts is currently "
+                        "sponsor-only, use /sponsor to learn more."
+                    ),
+                },
             )
 
         existing = set(await HoyoAccount.filter(user_id=user_id).values_list("uid", "game"))
@@ -194,10 +197,13 @@ async def submit_accounts(
         if new_count and len(existing) + new_count > FREE_ACCOUNT_LIMIT:
             raise HTTPException(
                 status_code=403,
-                detail=(
-                    f"You can add up to {FREE_ACCOUNT_LIMIT} accounts. "
-                    "Sponsors can add as many as they want, use /sponsor to learn more."
-                ),
+                detail={
+                    "code": "account_limit",
+                    "message": (
+                        f"You can add up to {FREE_ACCOUNT_LIMIT} accounts. "
+                        "Sponsors can add as many as they want, use /sponsor to learn more."
+                    ),
+                },
             )
 
     fetch_cookie = platform is Platform.HOYOLAB and "stoken" in cookies and "ltmid_v2" in cookies

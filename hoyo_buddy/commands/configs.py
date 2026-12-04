@@ -238,7 +238,7 @@ COMMANDS: dict[CommandName, CommandConfig] = {
         description=locale_str("Complete geetest verification", key="geetest_command_description"),
     ),
     "stats": CommandConfig(
-        games=(Game.GENSHIN, Game.STARRAIL, Game.ZZZ, Game.HONKAI),
+        games=(Game.GENSHIN, Game.STARRAIL, Game.ZZZ, Game.HONKAI, Game.PETIT_PLANET),
         description=locale_str("View game account statistics", key="stats_command_description"),
     ),
     "events": CommandConfig(

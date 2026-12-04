@@ -57,6 +57,7 @@ GAME_MI18N_FILES: Final[dict[Mi18nGame, tuple[str, str]]] = {
     ),
     Game.ZZZ: ("https://fastcdn.hoyoverse.com/mi18n/nap_global", "m20240410hy38foxb7k"),
     Game.HONKAI: ("https://fastcdn.hoyoverse.com/mi18n/bbs_oversea", "m20240627hy298aaccg"),
+    Game.PETIT_PLANET: ("https://fastcdn.hoyoverse.com/mi18n/hyg_global", "m20261022hy1hu2txxc"),
     "mimo": ("https://webstatic.hoyoverse.com/admin/mi18n/bbs_oversea", "m20230908hy169078qo"),
     "gacha-gi": ("https://webstatic.mihoyo.com/admin/mi18n/hk4e_cn", "m20250904hy2dmxqebk"),
     "gacha-hsr": ("https://webstatic.hoyoverse.com/admin/mi18n/hkrpg_cn", "m12211711281351"),

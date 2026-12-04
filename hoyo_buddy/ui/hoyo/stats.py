@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+import genshin
+from genshin.models.hoyolab.record import PlanetRecordCard
+
 from hoyo_buddy.db import get_dyk
 from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.emojis import get_game_emoji
@@ -13,7 +16,6 @@ from hoyo_buddy.ui import Select, SelectOption, View
 from hoyo_buddy.utils import blur_uid
 
 if TYPE_CHECKING:
-    import genshin
     from genshin.models import RecordCard
 
     from hoyo_buddy.db import HoyoAccount
@@ -127,6 +129,37 @@ class StatsView(View):
             level=user.info.level, fields=fields, avatar=user.info.in_game_avatar
         )
 
+    def get_planet_user_embed(
+        self,
+        user: genshin.models.PlanetUser,
+        stats: genshin.models.PlanetStats,
+        card: PlanetRecordCard | None,
+    ) -> DefaultEmbed:
+        codex = stats.codex
+        fields: dict[str, Any] = {}
+        if card is not None:
+            fields |= {
+                "resident_days": card.days_active,
+                "acquainted_npc_num": card.residents,
+                "house_score": card.home_rating,
+            }
+        fields |= {
+            "stat_tree": user.planet_tree_level,
+            "codex_score": codex.score,
+            "codex_collect_ratio": (
+                f"{codex.progress.collected}/{codex.progress.total} ({codex.progress.percent}%)"
+            ),
+        }
+        fields |= {
+            f"category_{category.type.value}": f"{category.collected}/{category.total}"
+            for category in codex.categories
+            if category.type is not genshin.models.PlanetCodexType.UNKNOWN
+        }
+        # role/basicInfo returned level 0 for an account its record card shows as level 1
+        return self._get_user_embed(
+            level=card.level if card is not None else 0, fields=fields, avatar=user.icon
+        )
+
     async def start(self, i: Interaction, *, acc_select: AccountSwitcher | None = None) -> None:
         client = self.account.client
         client.set_lang(self.locale)
@@ -147,6 +180,19 @@ class StatsView(View):
         elif self.account.game is Game.HONKAI:
             user = await client.get_honkai_user(self.account.uid)
             embed = self.get_honkai_user_embed(user)
+        elif self.account.game is Game.PETIT_PLANET:
+            record_cards = await client.get_record_cards()
+            card = next(
+                (
+                    card
+                    for card in record_cards
+                    if isinstance(card, PlanetRecordCard) and card.uid == self.account.uid
+                ),
+                None,
+            )
+            user = await client.get_planet_user(self.account.uid)
+            stats = await client.get_planet_stats(self.account.uid)
+            embed = self.get_planet_user_embed(user, stats, card)
         else:
             raise FeatureNotImplementedError(game=self.account.game)
 

@@ -17,6 +17,7 @@ HSR_ICON = "https://iili.io/dKlesBp.png"
 HONKAI_ICON = "https://iili.io/dKleLEN.png"
 ZZZ_ICON = "https://iili.io/dKviRC7.jpg"
 TOT_ICON = "https://iili.io/dnhj7P1.png"
+PETIT_PLANET_ICON = "https://fastcdn.hoyoverse.com/static-resource-v2/2025/09/24/aada3336beaad91e73997f6648a80e54_8862525620124846948.png"
 
 LOADING_ICON = "https://i.imgur.com/5siJ799.gif"
 
@@ -41,6 +42,8 @@ def get_game_icon(game: Game | GameEnum) -> str:
         return ZZZ_ICON
     if game in {Game.TOT, GameEnum.TOT}:
         return TOT_ICON
+    if game in {Game.PETIT_PLANET, GameEnum.PETIT_PLANET}:
+        return PETIT_PLANET_ICON
 
     msg = f"This game doesn't have an icon: {game}"
     raise ValueError(msg)

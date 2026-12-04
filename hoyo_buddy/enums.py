@@ -19,6 +19,7 @@ class Game(StrEnum):
     HONKAI = "Honkai Impact 3rd"
     ZZZ = "Zenless Zone Zero"
     TOT = "Tears of Themis"
+    PETIT_PLANET = "Petit Planet"
 
 
 class NotesNotifyType(IntEnum):

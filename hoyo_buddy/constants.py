@@ -51,6 +51,8 @@ ANIMATED_CUSTOM_IMAGE_QUALITY = 80
 DB_SMALLINT_MAX = 32767
 
 FREE_ACCOUNT_LIMIT = 6
+# Sponsors get early access to newly supported games before they open to everyone.
+SPONSOR_ONLY_GAMES: frozenset[Game] = frozenset({Game.PETIT_PLANET})
 FREE_CUSTOM_IMAGE_LIMIT = 5
 FREE_AI_IMAGE_DAILY_LIMIT = 5
 SPONSOR_ACCOMPANY_CHARACTER_LIMIT = 10
@@ -520,6 +522,7 @@ HB_GAME_TO_GPY_GAME: dict[Game, genshin.Game] = {
     Game.HONKAI: genshin.Game.HONKAI,
     Game.ZZZ: genshin.Game.ZZZ,
     Game.TOT: genshin.Game.TOT,
+    Game.PETIT_PLANET: genshin.Game.PETIT_PLANET,
 }
 """Hoyo Buddy game enum to genshin.py game enum."""
 

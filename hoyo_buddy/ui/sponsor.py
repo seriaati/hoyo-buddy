@@ -29,6 +29,7 @@ async def get_sponsor_perks_message(
     perks = (
         LocaleStr(key="supporter_embed.perk_auto_task_priority"),
         LocaleStr(key="supporter_embed.perk_accounts", limit=FREE_ACCOUNT_LIMIT),
+        LocaleStr(key="supporter_embed.perk_new_game_early_access"),
         LocaleStr(key="supporter_embed.perk_custom_images", limit=FREE_CUSTOM_IMAGE_LIMIT),
         LocaleStr(key="supporter_embed.perk_animated_image"),
         LocaleStr(key="supporter_embed.perk_animated_team_card"),

@@ -7,7 +7,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from loguru import logger
 
 from hoyo_buddy.api.utils import decrypt_string
-from hoyo_buddy.constants import FREE_ACCOUNT_LIMIT, GPY_GAME_TO_HB_GAME, locale_to_hoyo_lang
+from hoyo_buddy.constants import (
+    FREE_ACCOUNT_LIMIT,
+    GPY_GAME_TO_HB_GAME,
+    SPONSOR_ONLY_GAMES,
+    locale_to_hoyo_lang,
+)
 from hoyo_buddy.db.models import AccountNotifSettings, HoyoAccount, Settings, User
 from hoyo_buddy.db.utils import is_supporter
 from hoyo_buddy.enums import Locale, Platform
@@ -166,6 +171,22 @@ async def submit_accounts(
         raise HTTPException(status_code=400, detail="None of the selected accounts were found")
 
     if not await is_supporter(user_id):
+        sponsor_only_games = sorted(
+            {
+                hb_game.value
+                for acc in accounts_to_save
+                if (hb_game := GPY_GAME_TO_HB_GAME[acc.game]) in SPONSOR_ONLY_GAMES
+            }
+        )
+        if sponsor_only_games:
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    f"Adding {', '.join(sponsor_only_games)} accounts is currently "
+                    "sponsor-only, use /sponsor to learn more."
+                ),
+            )
+
         existing = set(await HoyoAccount.filter(user_id=user_id).values_list("uid", "game"))
         new_count = sum(
             (acc.uid, GPY_GAME_TO_HB_GAME[acc.game]) not in existing for acc in accounts_to_save

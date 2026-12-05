@@ -77,7 +77,6 @@ class Schedule(commands.Cog):
         self.run_farm_checks.start()
         self.run_notes_check.start()
         self.run_web_events_notify.start()
-        self.send_codes_to_channels.start()
         self.update_supporter_ids.start()
 
         self.update_assets.start()
@@ -87,7 +86,6 @@ class Schedule(commands.Cog):
         self.run_farm_checks.cancel()
         self.run_notes_check.cancel()
         self.run_web_events_notify.cancel()
-        self.send_codes_to_channels.cancel()
         self.update_supporter_ids.cancel()
 
         self.update_assets.cancel()
@@ -132,53 +130,6 @@ class Schedule(commands.Cog):
     async def run_web_events_notify(self) -> None:
         await WebEventsNotify.execute(self.bot)
 
-    @tasks.loop(minutes=30)
-    async def send_codes_to_channels(self) -> None:
-        if self.bot.config.is_dev:
-            return
-
-        guild = await self.bot.get_or_fetch_guild()
-        if guild is None:
-            logger.warning("Cannot get guild, skipping code sending")
-            return
-
-        sent_codes: dict[str, list[str]] = await JSONFile.read("sent_codes.json", default={})
-        game_codes = await AutoRedeem.get_codes(self.bot.session)
-
-        for game, codes in game_codes.items():
-            if game not in CODE_CHANNEL_IDS:
-                continue
-
-            channel = guild.get_channel(CODE_CHANNEL_IDS[game])
-            if not isinstance(channel, discord.TextChannel):
-                continue
-
-            game_sent_codes = set(sent_codes.get(HB_GAME_TO_GPY_GAME[game].value, []))
-            codes_to_send = [c for c in codes if c not in game_sent_codes]
-
-            if codes_to_send:
-                codes_to_send_formatted = [
-                    convert_code_to_redeem_url(code, game=game) for code in codes_to_send
-                ]
-                try:
-                    message = await channel.send(create_bullet_list(codes_to_send_formatted))
-                except Exception as e:
-                    self.bot.capture_exception(e)
-                    continue
-                await message.publish()
-
-            game_sent_codes.update(codes_to_send)
-            sent_codes[HB_GAME_TO_GPY_GAME[game].value] = list(game_sent_codes)
-
-        await JSONFile.write("sent_codes.json", sent_codes)
-
-    @commands.command(name="send-codes", aliases=["sc"])
-    async def send_codes(self, ctx: commands.Context) -> None:
-        """Send codes to the configured channels."""
-        message = await ctx.send("Sending codes to channels...")
-        await self.send_codes_to_channels()
-        await message.edit(content="Codes sent.")
-
     @tasks.loop(hours=1)
     async def update_supporter_ids(self) -> None:
         api_key = CONFIG.sponsors_api_key
@@ -212,7 +163,6 @@ class Schedule(commands.Cog):
     @run_notes_check.before_loop
     @run_send_embeds.before_loop
     @run_web_events_notify.before_loop
-    @send_codes_to_channels.before_loop
     @update_supporter_ids.before_loop
     async def before_loops(self) -> None:
         await self.bot.wait_until_ready()

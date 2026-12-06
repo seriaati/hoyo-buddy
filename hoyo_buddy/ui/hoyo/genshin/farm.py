@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 from discord import ButtonStyle
 
 from hoyo_buddy.constants import UID_TZ_OFFSET, WEEKDAYS
-from hoyo_buddy.db import get_dyk
+from hoyo_buddy.db import get_dyk, get_locale
 from hoyo_buddy.draw.main_funcs import draw_farm_card
 from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.emojis import BELL_OUTLINE, GENSHIN_CITY_EMOJIS
@@ -14,7 +14,7 @@ from hoyo_buddy.enums import GenshinCity
 from hoyo_buddy.hoyo.farm_data import FarmDataFetcher
 from hoyo_buddy.l10n import EnumStr, LocaleStr, WeekdayStr
 from hoyo_buddy.models import DrawInput
-from hoyo_buddy.ui import Button, Select, SelectOption, View
+from hoyo_buddy.ui import Button, ClassicSessionView, Select, SelectOption, SessionState
 from hoyo_buddy.utils import ephemeral, get_now
 
 if TYPE_CHECKING:
@@ -24,35 +24,75 @@ if TYPE_CHECKING:
     from hoyo_buddy.types import Interaction
 
 
-class FarmView(View):
+class FarmState(SessionState):
+    dark_mode: bool
+    weekday: int
+    city: GenshinCity = GenshinCity.MONDSTADT
+
+
+class FarmView(ClassicSessionView[FarmState]):
+    kind = "farm"
+    state_model = FarmState
+
     def __init__(
-        self, uid: int | None, *, dark_mode: bool, author: User | Member | None, locale: Locale
+        self,
+        uid: int | None,
+        *,
+        dark_mode: bool,
+        author: User | Member,
+        locale: Locale,
+        sid: str | None = None,
+        state: FarmState | None = None,
     ) -> None:
-        super().__init__(author=author, locale=locale)
+        if state is None:
+            state = FarmState(
+                author_id=author.id, dark_mode=dark_mode, weekday=self._determine_weekday(uid)
+            )
+        super().__init__(state, sid=sid, author=author, locale=locale)
+        self._add_items()
 
-        self._uid = uid
-        self._dark_mode = dark_mode
+    @property
+    def _weekday(self) -> int:
+        return self.state.weekday
 
-        self._weekday: int = 0
-        self._determine_weekday()
-        self._city: GenshinCity = GenshinCity.MONDSTADT
+    @_weekday.setter
+    def _weekday(self, value: int) -> None:
+        self.state.weekday = value
 
-    def _determine_weekday(self) -> None:
+    @property
+    def _city(self) -> GenshinCity:
+        return self.state.city
+
+    @_city.setter
+    def _city(self, value: GenshinCity) -> None:
+        self.state.city = value
+
+    @classmethod
+    async def restore(cls, sid: str, state: FarmState, i: Interaction) -> FarmView:
+        return cls(
+            None,
+            dark_mode=state.dark_mode,
+            author=i.user,
+            locale=await get_locale(i),
+            sid=sid,
+            state=state,
+        )
+
+    @staticmethod
+    def _determine_weekday(uid: int | None) -> int:
         for uid_start, offset in UID_TZ_OFFSET.items():
-            if str(self._uid).startswith(uid_start):
-                self._weekday = (get_now() + timedelta(hours=offset)).weekday()
-                break
-        else:
-            self._weekday = get_now().weekday()
+            if str(uid).startswith(uid_start):
+                return (get_now() + timedelta(hours=offset)).weekday()
+        return get_now().weekday()
 
-    async def start(self, i: Interaction) -> None:
-        await i.response.defer(ephemeral=ephemeral(i))
-
-        self.clear_items()
+    def _add_items(self) -> None:
         self.add_item(WeekdaySelect(self._weekday))
         self.add_item(CitySelect(self._city))
         self.add_item(ReminderButton())
 
+    async def start(self, i: Interaction) -> None:
+        await i.response.defer(ephemeral=ephemeral(i))
+        await self.save(i)
         await i.edit_original_response(view=self, **await self.get_message_kwargs(i))
         self.message = await i.original_response()
 
@@ -68,7 +108,7 @@ class FarmView(View):
             return {"embed": embed, "attachments": [], "content": content}
 
         draw_input = DrawInput(
-            dark_mode=self._dark_mode,
+            dark_mode=self.state.dark_mode,
             locale=self.locale,
             session=i.client.session,
             filename="farm.webp",
@@ -91,6 +131,7 @@ class WeekdaySelect(Select[FarmView]):
                 )
                 for weekday in WEEKDAYS
             ],
+            custom_id="farm_weekday",
             row=0,
         )
 
@@ -106,6 +147,7 @@ class ReminderButton(Button[FarmView]):
             label=LocaleStr(key="farm_view.set_reminder"),
             style=ButtonStyle.green,
             emoji=BELL_OUTLINE,
+            custom_id="farm_reminder",
             row=4,
         )
 
@@ -129,6 +171,7 @@ class CitySelect(Select[FarmView]):
                 )
                 for city in GenshinCity
             ],
+            custom_id="farm_city",
             row=1,
         )
 

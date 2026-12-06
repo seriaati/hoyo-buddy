@@ -4,8 +4,6 @@ from enum import IntEnum
 from typing import TYPE_CHECKING
 
 from hoyo_buddy.db import FarmNotify
-from hoyo_buddy.db.utils import draw_locale
-from hoyo_buddy.models import DrawInput
 
 from ..embeds import ErrorEmbed
 from ..enums import Game
@@ -83,14 +81,7 @@ class FarmCommand:
         i = self._interaction
         view = FarmNotifyView(
             farm_notify,
-            DrawInput(
-                dark_mode=self._settings.dark_mode,
-                locale=draw_locale(self.locale, farm_notify.account),
-                session=i.client.session,
-                filename="farm_notify.webp",
-                executor=i.client.executor,
-                loop=i.client.loop,
-            ),
+            FarmNotifyView.make_draw_input(i, farm_notify.account, self._settings, self.locale),
             author=self._interaction.user,
             locale=self.locale,
         )

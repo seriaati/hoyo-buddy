@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
 import discord
 import szgf
@@ -11,8 +11,9 @@ from hoyo_buddy.draw.card_data import CARD_DATA
 from hoyo_buddy.utils.misc import create_bullet_list
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
+    from hoyo_buddy.bot import HoyoBuddy
     from hoyo_buddy.enums import Locale
     from hoyo_buddy.types import Interaction, User
 
@@ -55,17 +56,18 @@ def get_rarity_emoji(guide: szgf.ParsedGuide) -> str:
     return emojis.ZZZ_RANK_A
 
 
-class ContainerButton(ui.Button):
-    def __init__(self, label: str, container: ui.Container, guide: szgf.ParsedGuide) -> None:
-        super().__init__(label=label, style=discord.ButtonStyle.primary)
-        self.container = container
-        self.guide = guide
+class ContainerButton(ui.Button["ZZZBuildView"]):
+    def __init__(self, label: str, section: str) -> None:
+        super().__init__(
+            label=label, style=discord.ButtonStyle.primary, custom_id=f"zzz_build_{section}"
+        )
+        self.section = section
 
     async def callback(self, i: Interaction) -> None:
-        view = ui.LayoutView(author=i.user, locale=await get_locale(i))
-        set_guide_color(self.guide, self.container)
-        view.add_item(self.container)
-        view.add_item(ui.ActionRow(ZZZBuildMenuButton(self.guide)))
+        # Rendering removes this item from the view, which unsets self.view
+        view = self.view
+        view.state.section = self.section
+        view.render()
         await i.response.edit_message(view=view)
 
 
@@ -293,6 +295,16 @@ class ZZZBuildStatsContainer(ui.Container):
         return ui.TextDisplay(f"### Baseline Stats\n{replace_emojis(baseline_stats)}")
 
 
+SECTION_CONTAINERS: dict[str, Callable[[szgf.ParsedGuide], ui.Container]] = {
+    "skill": ZZZBuildSkillContainer,
+    "weapon": ZZZBuildWeaponContainer,
+    "disc": ZZZBuildDiscContainer,
+    "stats": ZZZBuildStatsContainer,
+    "mindscape": ZZZBuildSkillMindscapeContainer,
+    "team": ZZZBuildTeamContainer,
+}
+
+
 class ZZZBuildContainer(ui.Container):
     def __init__(self, guide: szgf.ParsedGuide) -> None:
         super().__init__(
@@ -310,44 +322,48 @@ class ZZZBuildContainer(ui.Container):
                 ui.TextDisplay(
                     f"## {emojis.ZZZ_GUIDE_SKILL_TYPE_EMOJIS['chain']} Agent Gameplay Guide"
                 ),
-                accessory=ContainerButton("View", ZZZBuildSkillContainer(guide), guide),
+                accessory=ContainerButton("View", "skill"),
             ),
             discord.ui.Separator(visible=True, spacing=discord.SeparatorSpacing.large),
             ui.Section(
                 ui.TextDisplay(f"## {emojis.ZZZ_WENGINE_ICON} Best W-Engines"),
-                accessory=ContainerButton("View", ZZZBuildWeaponContainer(guide), guide),
+                accessory=ContainerButton("View", "weapon"),
             ),
             discord.ui.Separator(visible=True, spacing=discord.SeparatorSpacing.large),
             ui.Section(
                 ui.TextDisplay(f"## {emojis.ZZZ_DISC_ICON} Drive Disc Sets"),
-                accessory=ContainerButton("View", ZZZBuildDiscContainer(guide), guide),
+                accessory=ContainerButton("View", "disc"),
             ),
             discord.ui.Separator(visible=True, spacing=discord.SeparatorSpacing.large),
             ui.Section(
                 ui.TextDisplay(f"## {emojis.ZZZ_STAT_EMOJIS['hp']} Recommended Stats"),
-                accessory=ContainerButton("View", ZZZBuildStatsContainer(guide), guide),
+                accessory=ContainerButton("View", "stats"),
             ),
             discord.ui.Separator(visible=True, spacing=discord.SeparatorSpacing.large),
             ui.Section(
                 ui.TextDisplay(f"## {emojis.ZZZ_SKILL_TYPE_CORE} Ability & Mindscape Priority"),
-                accessory=ContainerButton("View", ZZZBuildSkillMindscapeContainer(guide), guide),
+                accessory=ContainerButton("View", "mindscape"),
             ),
             discord.ui.Separator(visible=True, spacing=discord.SeparatorSpacing.large),
             ui.Section(
                 ui.TextDisplay(f"## {emojis.ZZZ_CHARACTER_ICON} Team Building Guide"),
-                accessory=ContainerButton("View", ZZZBuildTeamContainer(guide), guide),
+                accessory=ContainerButton("View", "team"),
             ),
         )
         set_guide_color(guide, self)
 
 
-class ZZZBuildMenuButton(ui.Button):
-    def __init__(self, guide: szgf.ParsedGuide) -> None:
-        super().__init__(emoji=emojis.LEFT, style=discord.ButtonStyle.secondary)
-        self.guide = guide
+class ZZZBuildMenuButton(ui.Button["ZZZBuildView"]):
+    def __init__(self) -> None:
+        super().__init__(
+            emoji=emojis.LEFT, style=discord.ButtonStyle.secondary, custom_id="zzz_build_menu"
+        )
 
     async def callback(self, i: Interaction) -> None:
-        view = ZZZBuildView(self.guide, author=i.user, locale=await get_locale(i))
+        # Rendering removes this item from the view, which unsets self.view
+        view = self.view
+        view.state.section = None
+        view.render()
         await i.response.edit_message(view=view)
 
 
@@ -356,11 +372,52 @@ class ContributeButton(ui.Button):
         super().__init__(label="Contribute", url="https://szgf.seria.moe/")
 
 
-class ZZZBuildView(ui.LayoutView):
-    def __init__(self, guide: szgf.ParsedGuide, *, author: User, locale: Locale) -> None:
-        super().__init__(author=author, locale=locale)
-        self.add_item(ZZZBuildContainer(guide))
-        self.add_item(ui.ActionRow(ContributeButton()))
+def get_guides(client: HoyoBuddy) -> dict[str, szgf.ParsedGuide]:
+    return cast("Any", client.get_cog("Build")).guides
+
+
+class ZZZBuildState(ui.SessionState):
+    character_id: str
+    section: str | None = None
+    """Key in SECTION_CONTAINERS of the section shown instead of the menu."""
+
+
+class ZZZBuildView(ui.SessionView[ZZZBuildState]):
+    kind = "zzz_build"
+    state_model = ZZZBuildState
+
+    def __init__(
+        self,
+        guide: szgf.ParsedGuide,
+        state: ZZZBuildState,
+        *,
+        author: User,
+        locale: Locale,
+        sid: str | None = None,
+    ) -> None:
+        super().__init__(state, sid=sid, author=author, locale=locale)
+        self.guide = guide
+        self.render()
+
+    @classmethod
+    async def restore(cls, sid: str, state: ZZZBuildState, i: Interaction) -> ZZZBuildView | None:
+        guide = get_guides(i.client).get(state.character_id)
+        if guide is None:
+            return None
+        return cls(guide, state, author=i.user, locale=await get_locale(i), sid=sid)
+
+    def render(self) -> None:
+        self.clear_items()
+        if self.state.section is None:
+            self.add_item(ZZZBuildContainer(self.guide))
+            self.add_item(ui.ActionRow(ContributeButton()))
+            return
+
+        container = SECTION_CONTAINERS[self.state.section](self.guide)
+        set_guide_color(self.guide, container)
+        self.add_item(container)
+        self.add_item(ui.ActionRow(ZZZBuildMenuButton()))
 
     async def start(self, i: Interaction) -> None:
+        await self.save(i)
         self.message = await i.followup.send(view=self, wait=True)

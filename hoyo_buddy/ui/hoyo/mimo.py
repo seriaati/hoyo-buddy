@@ -1,18 +1,22 @@
 from __future__ import annotations
 
+import datetime
 import re
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 import genshin
+import pydantic
 from discord import ButtonStyle
 from discord.utils import format_dt
 from seria.utils import create_bullet_list, shorten
 
 from hoyo_buddy import ui
 from hoyo_buddy.constants import HB_GAME_TO_GPY_GAME
+from hoyo_buddy.db import HoyoAccount, get_locale
 from hoyo_buddy.db.utils import get_dyk
 from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.emojis import (
+    BACK,
     BOOK_MULTIPLE,
     INFO,
     LEFT,
@@ -26,15 +30,16 @@ from hoyo_buddy.emojis import (
 from hoyo_buddy.enums import Game
 from hoyo_buddy.exceptions import MimoUnavailableError
 from hoyo_buddy.l10n import LocaleStr
-from hoyo_buddy.ui import GoBackButton
+from hoyo_buddy.ui.settings.button import FakeSettingsButton
 from hoyo_buddy.utils import convert_code_to_redeem_url, ephemeral, get_mimo_task_str
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
-    from hoyo_buddy.db import HoyoAccount
+    import discord
+
     from hoyo_buddy.enums import Locale
-    from hoyo_buddy.types import Interaction, User
+    from hoyo_buddy.types import Interaction
 
 
 POINT_HISTORY_PAGE_SIZE = 20
@@ -50,20 +55,149 @@ def is_valuable(reward: genshin.models.MimoLotteryReward | genshin.models.MimoSh
     return bool(match)
 
 
-class MimoView(ui.View):
+def parse_shop_items(raw: Mapping[str, Any]) -> list[genshin.models.MimoShopItem]:
+    return [genshin.models.MimoShopItem(**i) for i in raw["exchange_award_list"]]
+
+
+class MimoGameInfo(pydantic.BaseModel):
+    id: int
+    version_id: int
+    start_time: datetime.datetime
+    end_time: datetime.datetime
+
+
+class MimoState(ui.SessionState):
+    account_id: int
+    dark_mode: bool
+    mimo_game: MimoGameInfo | None = None
+    """None until the view starts."""
+    mode: Literal["main", "shop", "lottery", "point_history"] = "main"
+    lottery_draw_disabled: bool = False
+    point_history_operation: genshin.models.MimoPointOperation = (
+        genshin.models.MimoPointOperation.INCOME
+    )
+    point_history_page: int = 1
+    point_history_has_next: bool = False
+
+
+class MimoView(ui.ClassicSessionView[MimoState]):
+    kind = "mimo"
+    state_model = MimoState
+    stores_data = True
+
     def __init__(
-        self, account: HoyoAccount, *, dark_mode: bool, author: User, locale: Locale
+        self,
+        account: HoyoAccount,
+        *,
+        dark_mode: bool,
+        author: discord.User | discord.Member,
+        locale: Locale,
+        sid: str | None = None,
+        state: MimoState | None = None,
     ) -> None:
-        super().__init__(author=author, locale=locale)
+        if state is None:
+            state = MimoState(author_id=author.id, account_id=account.id, dark_mode=dark_mode)
+        super().__init__(state, sid=sid, author=author, locale=locale)
         self.account = account
         self.client = account.client
         self.client.set_lang(self.locale)
 
-        self.dark_mode = dark_mode
         self.point_emoji = MIMO_POINT_EMOJIS.get(account.game, "")
-        self.mimo_game: genshin.models.MimoGame = None  # pyright: ignore[reportAttributeAccessIssue]
-        self.point_history_operation = genshin.models.MimoPointOperation.INCOME
-        self.point_history_page = 1
+
+    @classmethod
+    async def restore(cls, sid: str, state: MimoState, i: Interaction) -> MimoView | None:
+        account = await HoyoAccount.get_or_none(id=state.account_id)
+        if account is None:
+            return None
+        await HoyoAccount.load_show_uid(account)
+        view = cls(
+            account,
+            dark_mode=state.dark_mode,
+            author=i.user,
+            locale=await get_locale(i),
+            sid=sid,
+            state=state,
+        )
+
+        if state.mode == "main":
+            view.add_main_items()
+        elif state.mode == "shop":
+            data = await cls.load_data(i, sid)
+            if data is None:
+                return None
+            view.add_shop_items(parse_shop_items(data["shop_items"]), data["points"])
+        elif state.mode == "lottery":
+            view.add_lottery_items(draw_disabled=state.lottery_draw_disabled)
+        else:
+            view.add_point_history_items()
+            view.update_point_history_buttons()
+        return view
+
+    @property
+    def mimo_game(self) -> MimoGameInfo:
+        return cast("MimoGameInfo", self.state.mimo_game)
+
+    @property
+    def point_history_operation(self) -> genshin.models.MimoPointOperation:
+        return self.state.point_history_operation
+
+    @point_history_operation.setter
+    def point_history_operation(self, value: genshin.models.MimoPointOperation) -> None:
+        self.state.point_history_operation = value
+
+    @property
+    def point_history_page(self) -> int:
+        return self.state.point_history_page
+
+    @point_history_page.setter
+    def point_history_page(self, value: int) -> None:
+        self.state.point_history_page = value
+
+    def add_main_items(self) -> None:
+        self.state.mode = "main"
+        self.clear_items()
+        self.add_item(FinishAndClaimButton())
+        self.add_item(TaskButton())
+        self.add_item(ViewShopButton())
+        self.add_item(LotteryInfoButton())
+        self.add_item(PointHistoryButton())
+        self.add_item(InfoButton())
+        self.add_item(FakeSettingsButton())
+
+    def add_shop_items(
+        self, shop_items: Sequence[genshin.models.MimoShopItem], points: int
+    ) -> None:
+        self.state.mode = "shop"
+        self.clear_items()
+        self.add_item(BackButton())
+        self.add_item(ShopItemSelector(shop_items, points))
+
+    async def save_shop_data(self, i: Interaction, raw_shop_items: Mapping[str, Any]) -> int:
+        """Save the shop items for restores, and return the current point count."""
+        points = await self.client.get_mimo_point_count()
+        await self.save_data(i, {"shop_items": raw_shop_items, "points": points})
+        return points
+
+    def add_lottery_items(self, *, draw_disabled: bool) -> None:
+        self.state.mode = "lottery"
+        self.state.lottery_draw_disabled = draw_disabled
+        self.clear_items()
+        self.add_item(BackButton())
+        self.add_item(LotteryDrawButton(disabled=draw_disabled))
+
+    def add_point_history_items(self) -> None:
+        self.state.mode = "point_history"
+        self.clear_items()
+        self.add_item(PointHistoryOperationSelector(self.point_history_operation))
+        self.add_item(PointHistoryPrevButton())
+        self.add_item(PointHistoryNextButton())
+        self.add_item(BackButton())
+
+    def update_point_history_buttons(self) -> None:
+        prev_button: PointHistoryPrevButton = self.get_item("mimo_point_history_prev")
+        next_button: PointHistoryNextButton = self.get_item("mimo_point_history_next")
+        prev_button.disabled = self.point_history_page == 1
+        next_button.disabled = not self.state.point_history_has_next
 
     @property
     def game_id(self) -> int:
@@ -246,10 +380,8 @@ class MimoView(ui.View):
             version_id=self.version_id,
         )
 
-        prev_button: PointHistoryPrevButton = self.get_item("mimo_point_history_prev")
-        next_button: PointHistoryNextButton = self.get_item("mimo_point_history_next")
-        prev_button.disabled = self.point_history_page == 1
-        next_button.disabled = len(records) < POINT_HISTORY_PAGE_SIZE
+        self.state.point_history_has_next = len(records) >= POINT_HISTORY_PAGE_SIZE
+        self.update_point_history_buttons()
 
         embed = self.get_point_history_embed(records)
         await i.edit_original_response(embed=embed, view=self)
@@ -265,24 +397,28 @@ class MimoView(ui.View):
         if mimo_game is None:
             raise MimoUnavailableError(self.account.game)
 
-        self.mimo_game = mimo_game
-        points = self.mimo_game.point
+        self.state.mimo_game = MimoGameInfo(
+            id=mimo_game.id,
+            version_id=mimo_game.version_id,
+            start_time=mimo_game.start_time,
+            end_time=mimo_game.end_time,
+        )
+        self.add_main_items()
 
-        self.add_item(FinishAndClaimButton())
-        self.add_item(TaskButton())
-        self.add_item(ViewShopButton())
-        self.add_item(LotteryInfoButton())
-        self.add_item(PointHistoryButton())
-        self.add_item(InfoButton())
-
-        embed = await self.get_tasks_embed(points=points)
+        embed = await self.get_tasks_embed(points=mimo_game.point)
+        await self.save(i)
         await i.followup.send(content=await get_dyk(i), embed=embed, view=self)
         self.message = await i.original_response()
 
 
 class TaskButton(ui.Button[MimoView]):
     def __init__(self) -> None:
-        super().__init__(label=LocaleStr(key="mimo_tasks_button_label"), row=1, emoji=TASK_LIST)
+        super().__init__(
+            label=LocaleStr(key="mimo_tasks_button_label"),
+            row=1,
+            emoji=TASK_LIST,
+            custom_id="mimo_tasks",
+        )
 
     async def callback(self, i: Interaction) -> None:
         await self.set_loading_state(i)
@@ -297,6 +433,7 @@ class FinishAndClaimButton(ui.Button[MimoView]):
             label=LocaleStr(key="mimo_finish_and_claim_button_label"),
             row=0,
             emoji=REDEEM_GIFT,
+            custom_id="mimo_finish_and_claim",
         )
 
     async def callback(self, i: Interaction) -> None:
@@ -311,22 +448,22 @@ class FinishAndClaimButton(ui.Button[MimoView]):
 class ViewShopButton(ui.Button[MimoView]):
     def __init__(self) -> None:
         super().__init__(
-            label=LocaleStr(key="mimo_view_shop_button_label"), row=1, emoji=SHOPPING_CART
+            label=LocaleStr(key="mimo_view_shop_button_label"),
+            row=1,
+            emoji=SHOPPING_CART,
+            custom_id="mimo_view_shop",
         )
 
     async def callback(self, i: Interaction) -> None:
         await i.response.defer()
 
         view = self.view
-        shop_items = await view.client.get_mimo_shop_items(
-            game_id=view.mimo_game.id, version_id=view.mimo_game.version_id
+        raw_shop_items = await view.client.get_mimo_shop_items(
+            game_id=view.mimo_game.id, version_id=view.mimo_game.version_id, raw=True
         )
-        points = await view.client.get_mimo_point_count()
-
-        go_back_button = GoBackButton(view.children)
-        view.clear_items()
-        view.add_item(go_back_button)
-        view.add_item(ShopItemSelector(shop_items, points))
+        shop_items = parse_shop_items(raw_shop_items)
+        points = await view.save_shop_data(i, raw_shop_items)
+        view.add_shop_items(shop_items, points)
 
         embed = view.get_shop_embed(points, shop_items)
         await i.edit_original_response(embed=embed, view=view)
@@ -426,14 +563,16 @@ class ShopItemSelector(ui.PaginatorSelect[MimoView]):
         embed.set_thumbnail(url=item.icon)
         await i.followup.send(embed=embed, ephemeral=True)
 
-        shop_items = await self.view.client.get_mimo_shop_items(
-            game_id=self.view.mimo_game.id, version_id=self.view.mimo_game.version_id
+        raw_shop_items = await self.view.client.get_mimo_shop_items(
+            game_id=self.view.mimo_game.id, version_id=self.view.mimo_game.version_id, raw=True
         )
-        points = await self.view.client.get_mimo_point_count()
+        shop_items = parse_shop_items(raw_shop_items)
+        points = await self.view.save_shop_data(i, raw_shop_items)
 
         shop_embed = self.view.get_shop_embed(points, shop_items)
         await self.unset_loading_state(i, embed=shop_embed)
 
+        self.shop_items = shop_items
         self.options_before_split = self.get_options(shop_items, points)
         self.options = self.process_options()
         self.translate(self.view.locale)
@@ -442,7 +581,7 @@ class ShopItemSelector(ui.PaginatorSelect[MimoView]):
 
 class InfoButton(ui.Button[MimoView]):
     def __init__(self) -> None:
-        super().__init__(emoji=INFO, row=0)
+        super().__init__(emoji=INFO, row=0, custom_id="mimo_info")
 
     async def callback(self, i: Interaction) -> None:
         embed = DefaultEmbed(
@@ -512,16 +651,19 @@ class LotteryDrawButton(ui.Button[MimoView]):
             game_id=self.view.game_id, version_id=self.view.version_id
         )
         embed = self.view.get_lottery_info_embed(lottery_info)
-        self.view.item_states["mimo_lottery_draw"] = (
-            lottery_info.current_count >= lottery_info.limit_count
-        )
+        draw_disabled = lottery_info.current_count >= lottery_info.limit_count
+        self.original_disabled = draw_disabled
+        self.view.state.lottery_draw_disabled = draw_disabled
         await self.unset_loading_state(i, embed=embed)
 
 
 class LotteryInfoButton(ui.Button[MimoView]):
     def __init__(self) -> None:
         super().__init__(
-            emoji=PAYMENTS, label=LocaleStr(key="pc_modal_title_lottery", mi18n_game="mimo"), row=1
+            emoji=PAYMENTS,
+            label=LocaleStr(key="pc_modal_title_lottery", mi18n_game="mimo"),
+            row=1,
+            custom_id="mimo_lottery_info",
         )
 
     async def callback(self, i: Interaction) -> None:
@@ -531,12 +673,7 @@ class LotteryInfoButton(ui.Button[MimoView]):
             game_id=view.game_id, version_id=view.version_id
         )
         embed = view.get_lottery_info_embed(lottery_info)
-        go_back_button = GoBackButton(view.children)
-        view.clear_items()
-        view.add_item(go_back_button)
-        view.add_item(
-            LotteryDrawButton(disabled=lottery_info.current_count >= lottery_info.limit_count)
-        )
+        view.add_lottery_items(draw_disabled=lottery_info.current_count >= lottery_info.limit_count)
         await i.edit_original_response(embed=embed, view=view)
 
 
@@ -546,6 +683,7 @@ class PointHistoryButton(ui.Button[MimoView]):
             label=LocaleStr(key="pc_modal_title_point", mi18n_game="mimo"),
             row=1,
             emoji=BOOK_MULTIPLE,
+            custom_id="mimo_point_history",
         )
 
     async def callback(self, i: Interaction) -> None:
@@ -554,31 +692,27 @@ class PointHistoryButton(ui.Button[MimoView]):
         view = self.view
         view.point_history_operation = genshin.models.MimoPointOperation.INCOME
         view.point_history_page = 1
-
-        go_back_button = GoBackButton(view.children)
-        view.clear_items()
-        view.add_item(PointHistoryOperationSelector())
-        view.add_item(PointHistoryPrevButton())
-        view.add_item(PointHistoryNextButton())
-        view.add_item(go_back_button)
+        view.add_point_history_items()
 
         await view.update_point_history(i)
 
 
 class PointHistoryOperationSelector(ui.Select[MimoView]):
-    def __init__(self) -> None:
+    def __init__(self, current: genshin.models.MimoPointOperation) -> None:
         super().__init__(
             options=[
                 ui.SelectOption(
                     label=LocaleStr(key="point_detail_got", mi18n_game="mimo"),
                     value=str(genshin.models.MimoPointOperation.INCOME.value),
-                    default=True,
+                    default=current is genshin.models.MimoPointOperation.INCOME,
                 ),
                 ui.SelectOption(
                     label=LocaleStr(key="point_detail_used", mi18n_game="mimo"),
                     value=str(genshin.models.MimoPointOperation.EXPENSE.value),
+                    default=current is genshin.models.MimoPointOperation.EXPENSE,
                 ),
-            ]
+            ],
+            custom_id="mimo_point_history_operation",
         )
 
     async def callback(self, i: Interaction) -> None:
@@ -620,3 +754,13 @@ class PointHistoryNextButton(ui.Button[MimoView]):
         await i.response.defer()
         self.view.point_history_page += 1
         await self.view.update_point_history(i)
+
+
+class BackButton(ui.Button[MimoView]):
+    def __init__(self) -> None:
+        super().__init__(emoji=BACK, custom_id="mimo_back", row=4)
+
+    async def callback(self, i: Interaction) -> None:
+        view = self.view
+        view.add_main_items()
+        await i.response.edit_message(view=view)

@@ -24,7 +24,7 @@ from hoyo_buddy.hoyo.character_choices import get_gi_character_choices
 from hoyo_buddy.hoyo.transformers import HoyoAccountTransformer
 from hoyo_buddy.l10n import LocaleStr
 from hoyo_buddy.types import Interaction, User
-from hoyo_buddy.ui.hoyo.leaderboard.akasha import AkashaLbPaginator
+from hoyo_buddy.ui.hoyo.leaderboard.akasha import AkashaLbPaginator, AkashaLbState
 from hoyo_buddy.utils import ephemeral
 from hoyo_buddy.utils.misc import handle_autocomplete_errors
 
@@ -170,16 +170,15 @@ class LeaderboardCog(commands.GroupCog, name=app_commands.locale_str("lb")):
             .set_thumbnail(url=category.character_icon)
             .set_footer(text=LocaleStr(key="akasha_total_entries", total=category.count))
         )
-        view = AkashaLbPaginator(
-            calculation_id,
-            lb_embed,
-            you,
+        state = AkashaLbState(
+            author_id=i.user.id,
+            calculation_id=calculation_id,
             variant=variant,
             uids=uids,
             lb_size=category.count,
-            lb_details=category.details,
-            author=i.user,
-            locale=locale,
+        )
+        view = AkashaLbPaginator(
+            state, lb_embed, you, lb_details=category.details, author=i.user, locale=locale
         )
         await view.start(i)
 

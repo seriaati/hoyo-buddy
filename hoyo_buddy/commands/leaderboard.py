@@ -3,13 +3,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal
 
 from hoyo_buddy.db import Leaderboard, get_locale, update_lb_ranks
-from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.enums import Game, LeaderboardType
 from hoyo_buddy.exceptions import FeatureNotImplementedError, LeaderboardNotFoundError
-from hoyo_buddy.hoyo.clients.ambr import AmbrAPIClient
-from hoyo_buddy.icons import get_game_icon
-from hoyo_buddy.l10n import EnumStr, LocaleStr
-from hoyo_buddy.ui.hoyo.leaderboard.others import LbPaginator
+from hoyo_buddy.ui.hoyo.leaderboard.others import LbPaginator, LbState
 from hoyo_buddy.utils import ephemeral
 
 if TYPE_CHECKING:
@@ -147,11 +143,6 @@ class LeaderboardCommand:
             return (Game.GENSHIN, Game.STARRAIL, Game.ZZZ)
         return ()
 
-    @staticmethod
-    def process_value(value: float) -> str:
-        value = int(value)
-        return f"{value:,}"
-
     async def run(
         self, i: Interaction, *, lb_type: LeaderboardType, account: HoyoAccount | None
     ) -> None:
@@ -164,30 +155,20 @@ class LeaderboardCommand:
         await self.update_lb_data(pool=i.client.pool, lb_type=lb_type, account=account)
 
         lb_size = await self.get_lb_size(lb_type, account.game)
-        embed = (
-            DefaultEmbed(locale, title=EnumStr(lb_type))
-            .set_author(name=EnumStr(account.game), icon_url=get_game_icon(account.game))
-            .set_footer(text=LocaleStr(key="akasha_total_entries", total=lb_size))
-        )
-
         you = await Leaderboard.get_or_none(type=lb_type, game=account.game, uid=account.uid)
 
-        if lb_type in {LeaderboardType.ABYSS_DMG, LeaderboardType.THEATER_DMG}:
-            async with AmbrAPIClient(locale) as api:
-                characters = await api.fetch_characters()
-                character_names = {char.id: char.name for char in characters}
-        else:
-            character_names = {}
-
-        view = LbPaginator(
-            embed,
-            you,
-            lb_size=lb_size,
-            order=LB_ORDERS[lb_type],
-            process_value=self.process_value,
-            character_names=character_names,
+        state = LbState(
+            author_id=i.user.id,
             game=account.game,
             lb_type=lb_type,
+            uid=account.uid,
+            lb_size=lb_size,
+            order=LB_ORDERS[lb_type],
+        )
+        view = LbPaginator(
+            state,
+            you,
+            character_names=await LbPaginator.fetch_character_names(lb_type, locale),
             author=i.user,
             locale=locale,
         )

@@ -176,7 +176,7 @@ class PaginatorView(View):
             self.message = await i.original_response()
 
     async def _next_page(self, i: Interaction, button: Button[PaginatorView]) -> None:
-        self._current_page = min(self._current_page + 1, self._max_page)
+        self._current_page = min(self._current_page + 1, self._max_page - 1)
         await self._update_page(i, button, type_="next")
 
     async def _previous_page(self, i: Interaction, button: Button[PaginatorView]) -> None:
@@ -291,7 +291,7 @@ class LayoutPaginatorView(LayoutView):
             self.message = await i.original_response()
 
     async def _next_page(self, i: Interaction, button: Button[Any]) -> None:
-        self._current_page = min(self._current_page + 1, self._max_page)
+        self._current_page = min(self._current_page + 1, self._max_page - 1)
         await self._update_page(i, button)
 
     async def _previous_page(self, i: Interaction, button: Button[Any]) -> None:

@@ -1,20 +1,20 @@
 from __future__ import annotations
 
 from itertools import starmap
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import discord
 import genshin
 from genshin import Game
 
 from hoyo_buddy import emojis, ui
-from hoyo_buddy.db import User, draw_locale, get_dyk
+from hoyo_buddy.db import HoyoAccount, User, draw_locale, get_dyk, get_locale
 from hoyo_buddy.draw.main_funcs import draw_checkin_card
 from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.enums import Platform
 from hoyo_buddy.l10n import LocaleStr
 from hoyo_buddy.models import DrawInput, Reward
-from hoyo_buddy.ui import Button
+from hoyo_buddy.ui import Button, SessionButton, SessionState
 from hoyo_buddy.ui.settings.button import FakeSettingsButton
 from hoyo_buddy.utils import ephemeral, get_now
 
@@ -26,7 +26,6 @@ if TYPE_CHECKING:
     import aiohttp
     from genshin.models import DailyRewardInfo
 
-    from hoyo_buddy.db import HoyoAccount
     from hoyo_buddy.enums import Locale
     from hoyo_buddy.types import Interaction
 
@@ -40,7 +39,16 @@ CHECK_IN_URLS = {
 }
 
 
-class CheckInUI(ui.LayoutView):
+class CheckInState(SessionState):
+    account_id: int
+    dark_mode: bool
+    dyk: str = ""
+
+
+class CheckInUI(ui.SessionView[CheckInState]):
+    kind = "checkin"
+    state_model = CheckInState
+
     def __init__(
         self,
         account: HoyoAccount,
@@ -48,20 +56,51 @@ class CheckInUI(ui.LayoutView):
         *,
         author: discord.User | discord.Member,
         locale: Locale,
+        dyk: str = "",
+        sid: str | None = None,
     ) -> None:
-        super().__init__(author=author, locale=locale)
+        state = CheckInState(
+            author_id=author.id, account_id=account.id, dark_mode=dark_mode, dyk=dyk
+        )
+        super().__init__(state, sid=sid, author=author, locale=locale)
         self.account = account
         self.client = account.client
         self.client.set_lang(locale)
 
-        self.dark_mode = dark_mode
         self._bytes_obj: io.BytesIO | None = None
-        self._rows: list[list[Button[CheckInUI]]] = [[]]
-        self.dyk = ""
+        self._rows: list[list[Button[CheckInUI] | SessionButton]] = [[]]
         self.add_items()
 
+    @classmethod
+    async def restore(cls, sid: str, state: CheckInState, i: Interaction) -> CheckInUI | None:
+        account = await HoyoAccount.get_or_none(id=state.account_id)
+        if account is None:
+            return None
+        return cls(
+            account,
+            state.dark_mode,
+            author=i.user,
+            locale=await get_locale(i),
+            dyk=state.dyk,
+            sid=sid,
+        )
+
+    async def handle(self, action: str, i: Interaction, values: list[str]) -> None:  # ruff:ignore[unused-method-argument]
+        if action == "claim":
+            await self._claim(i)
+        elif action == "settings":
+            await FakeSettingsButton.send_notice(i, self.locale)
+
     def add_items(self) -> None:
-        self._rows[0].append(CheckInButton())
+        self._rows[0].append(
+            SessionButton(
+                self.sid,
+                "claim",
+                style=discord.ButtonStyle.primary,
+                label=LocaleStr(key="checkin_button_label"),
+                emoji=emojis.FREE_CANCELLATION,
+            )
+        )
         if self.client.game is not None and self.account.platform is Platform.HOYOLAB:
             if self.client.game not in CHECK_IN_URLS:
                 msg = f"Check-in URL for {self.client.game} is not available."
@@ -72,13 +111,23 @@ class CheckInUI(ui.LayoutView):
                     label=LocaleStr(key="make_up_for_checkin_button_label"),
                 )
             )
-        self._rows.append([FakeSettingsButton()])
+        self._rows.append(
+            [
+                SessionButton(
+                    self.sid,
+                    "settings",
+                    style=discord.ButtonStyle.blurple,
+                    label=LocaleStr(key="fake_settings_button_label"),
+                    emoji=emojis.SETTINGS,
+                )
+            ]
+        )
 
     def render(self, embed: discord.Embed) -> None:
         self.clear_items()
         self.add_item(ui.EmbedContainer(embed, *starmap(ui.ActionRow, self._rows)))
-        if self.dyk:
-            self.add_item(ui.TextDisplay(self.dyk))
+        if self.state.dyk:
+            self.add_item(ui.TextDisplay(self.state.dyk))
 
     async def _get_rewards(self) -> tuple[list[Reward], DailyRewardInfo]:
         client = self.client
@@ -127,7 +176,7 @@ class CheckInUI(ui.LayoutView):
 
         bytes_obj = await draw_checkin_card(
             DrawInput(
-                dark_mode=self.dark_mode,
+                dark_mode=self.state.dark_mode,
                 locale=draw_locale(self.locale, self.account),
                 session=session,
                 filename="check-in.webp",
@@ -157,22 +206,14 @@ class CheckInUI(ui.LayoutView):
 
         self._bytes_obj.seek(0)
         file_ = discord.File(self._bytes_obj, filename="check-in.webp")
-        self.dyk = await get_dyk(i)
+        self.state.dyk = await get_dyk(i)
         self.render(embed)
+        await self.save(i)
         await i.followup.send(file=file_, view=self)
         self.message = await i.original_response()
 
-
-class CheckInButton(Button[CheckInUI]):
-    def __init__(self) -> None:
-        super().__init__(
-            style=discord.ButtonStyle.primary,
-            label=LocaleStr(key="checkin_button_label"),
-            emoji=emojis.FREE_CANCELLATION,
-        )
-
-    async def callback(self, i: Interaction) -> Any:
-        client = self.view.client
+    async def _claim(self, i: Interaction) -> None:
+        client = self.client
         assert client.game is not None
 
         await i.response.defer(ephemeral=ephemeral(i))
@@ -184,14 +225,14 @@ class CheckInButton(Button[CheckInUI]):
             )
             raise
 
-        embed, self.view._bytes_obj = await self.view.get_embed_and_image(
+        embed, self._bytes_obj = await self.get_embed_and_image(
             i.client.session, i.client.executor, i.client.loop
         )
 
-        self.view._bytes_obj.seek(0)
-        file_ = discord.File(self.view._bytes_obj, filename="check-in.webp")
+        self._bytes_obj.seek(0)
+        file_ = discord.File(self._bytes_obj, filename="check-in.webp")
 
-        self.view.render(embed)
-        await i.edit_original_response(attachments=[file_], view=self.view)
-        embed = client.get_daily_reward_embed(daily_reward, self.view.locale, blur=True)
+        self.render(embed)
+        await i.edit_original_response(attachments=[file_], view=self)
+        embed = client.get_daily_reward_embed(daily_reward, self.locale, blur=True)
         await i.followup.send(embed=embed)

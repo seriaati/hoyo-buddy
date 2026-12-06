@@ -8,13 +8,14 @@ from typing import TYPE_CHECKING, Any, Self
 
 import discord
 import genshin
+import pydantic
 from discord.utils import format_dt
 from loguru import logger
 from seria.utils import split_list_to_chunks
 
 from hoyo_buddy import ui
 from hoyo_buddy.constants import HB_GAME_TO_GPY_GAME, SERVER_RESET_HOURS
-from hoyo_buddy.db import DiaryHistory
+from hoyo_buddy.db import DiaryHistory, HoyoAccount, get_locale
 from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.emojis import (
     BACK,
@@ -28,9 +29,8 @@ from hoyo_buddy.l10n import LocaleStr, translator
 from hoyo_buddy.utils.misc import get_now
 
 if TYPE_CHECKING:
-    from hoyo_buddy.db import HoyoAccount
     from hoyo_buddy.enums import Locale
-    from hoyo_buddy.types import Interaction, User
+    from hoyo_buddy.types import Interaction
 
 ROWS_PER_PAGE = 20
 ZZZ_LOG_PAGE_SIZE = 100
@@ -112,6 +112,20 @@ class LogEntry:
     time: datetime.datetime
     amount: int
 
+    def to_dict(self) -> dict[str, Any]:
+        name = self.name.key if isinstance(self.name, LocaleStr) else self.name
+        return {"name": name, "time": self.time.isoformat(), "amount": self.amount}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any], *, game: Game) -> Self:
+        # Only ZZZ entries are named by an mi18n key, see DiaryView._fetch_zzz_log
+        name = (
+            LocaleStr(key=data["name"], mi18n_game=Game.ZZZ) if game is Game.ZZZ else data["name"]
+        )
+        return cls(
+            name=name, time=datetime.datetime.fromisoformat(data["time"]), amount=data["amount"]
+        )
+
 
 def _month_name(month: str) -> LocaleStr:
     return LocaleStr(
@@ -144,20 +158,102 @@ def _server_today(account: HoyoAccount) -> datetime.date:
     return get_now(datetime.timezone(datetime.timedelta(hours=offset))).date()
 
 
-class DiaryView(ui.LayoutPaginatorView):
-    def __init__(self, account: HoyoAccount, *, author: User, locale: Locale) -> None:
-        super().__init__([], author=author, locale=locale)
+class DiaryState(ui.PaginatorState):
+    account_id: int
+    month: str = ""
+    months: list[str] = pydantic.Field(default_factory=list)
+    api_months: list[str] = pydantic.Field(default_factory=list)
+    log_currency: str | None = None
+    """Currency whose log is shown, None while the summary is."""
+
+
+class DiaryView(ui.LayoutPaginatorView[DiaryState]):
+    kind = "diary"
+    state_model = DiaryState
+    stores_data = True
+
+    def __init__(
+        self,
+        account: HoyoAccount,
+        *,
+        author: discord.User | discord.Member,
+        locale: Locale,
+        sid: str | None = None,
+        state: DiaryState | None = None,
+    ) -> None:
+        if state is None:
+            state = DiaryState(author_id=author.id, account_id=account.id)
+        super().__init__([], state, sid=sid, author=author, locale=locale)
         self.account = account
         self.client = account.client
         self.client.set_lang(locale)
 
-        self.month = ""
-        self.months: list[str] = []
         self._today = _server_today(account)
-        self._api_months: list[str] = []
         self._summaries: dict[str, DiarySummary] = {}
         self._stored: dict[str, DiarySummary] = {}
         self._logs: dict[tuple[str, str], list[LogEntry]] = {}
+
+    @property
+    def month(self) -> str:
+        return self.state.month
+
+    @month.setter
+    def month(self, value: str) -> None:
+        self.state.month = value
+
+    @property
+    def months(self) -> list[str]:
+        return self.state.months
+
+    @months.setter
+    def months(self, value: list[str]) -> None:
+        self.state.months = value
+
+    @property
+    def _api_months(self) -> list[str]:
+        return self.state.api_months
+
+    @_api_months.setter
+    def _api_months(self, value: list[str]) -> None:
+        self.state.api_months = value
+
+    @classmethod
+    async def restore(cls, sid: str, state: DiaryState, i: Interaction) -> DiaryView | None:
+        data = await cls.load_data(i, sid)
+        account = await HoyoAccount.get_or_none(id=state.account_id)
+        if data is None or account is None:
+            return None
+
+        view = cls(account, author=i.user, locale=await get_locale(i), sid=sid, state=state)
+        view._load_data(data)
+        await view._load_stored()
+        if state.log_currency is None:
+            view.show_summary()
+        else:
+            view._show_log_pages(state.log_currency, view._logs[view.month, state.log_currency])
+            view._update_button_states()
+            view.render(view.pages[view.current_page])
+        return view
+
+    def _dump_data(self) -> dict[str, Any]:
+        return {
+            "summaries": {month: dataclasses.asdict(s) for month, s in self._summaries.items()},
+            "logs": [
+                {"month": month, "currency": currency, "entries": [e.to_dict() for e in entries]}
+                for (month, currency), entries in self._logs.items()
+            ],
+        }
+
+    def _load_data(self, data: dict[str, Any]) -> None:
+        self._summaries = {
+            month: DiarySummary.from_dict(summary) for month, summary in data["summaries"].items()
+        }
+        self._logs = {
+            (log["month"], log["currency"]): [
+                LogEntry.from_dict(entry, game=self.account.game) for entry in log["entries"]
+            ]
+            for log in data["logs"]
+        }
 
     @property
     def summary(self) -> DiarySummary:
@@ -416,6 +512,7 @@ class DiaryView(ui.LayoutPaginatorView):
 
         header = f"{GAME_ICON_EMOJIS[self.account.game_icon]} {self.account.display}"
 
+        self.state.log_currency = None
         self.clear_items()
         self.add_item(
             ui.DefaultContainer(
@@ -455,16 +552,21 @@ class DiaryView(ui.LayoutPaginatorView):
             pages.append(ui.Page(embed=embed))
         return pages
 
-    async def show_log(self, i: Interaction, currency_id: str) -> None:
+    def _show_log_pages(self, currency_id: str, entries: list[LogEntry]) -> None:
         currency = next(c for c in self.summary.currencies if c.id == currency_id)
-        entries = await self._fetch_log(currency_id)
-
         self.pages = self._get_log_pages(currency, entries)
-        self.current_page = 0
         self.rows = [
             [CurrencySelect(self.summary.currencies, currency_id)],
             [BackToSummaryButton()],
         ]
+        self.state.log_currency = currency_id
+
+    async def show_log(self, i: Interaction, currency_id: str) -> None:
+        entries = await self._fetch_log(currency_id)
+        await self.save_data(i, self._dump_data())
+
+        self._show_log_pages(currency_id, entries)
+        self.current_page = 0
         await self._update_page(i, None)
 
     async def start(self, i: Interaction) -> None:
@@ -472,6 +574,8 @@ class DiaryView(ui.LayoutPaginatorView):
         await self.fetch_summary()
         self.months = sorted({*self._api_months, *self._stored}, reverse=True)
         self.show_summary()
+        await self.save_data(i, self._dump_data())
+        await self.save(i)
         self.message = await i.edit_original_response(view=self)
         await self._backfill_history()
 
@@ -482,7 +586,8 @@ class MonthSelect(ui.PaginatorSelect[DiaryView]):
             options=[
                 ui.SelectOption(label=_month_name(month), value=month, default=month == current)
                 for month in months
-            ]
+            ],
+            custom_id="diary_month",
         )
         self.set_page_based_on_value(current)
         self.options = self.process_options()
@@ -495,6 +600,7 @@ class MonthSelect(ui.PaginatorSelect[DiaryView]):
         view = self.view
         await self.set_loading_state(i)
         await view.fetch_summary(self.values[0])
+        await view.save_data(i, view._dump_data())
         view.show_summary()
         await i.edit_original_response(view=view)
 
@@ -505,6 +611,7 @@ class LogButton(ui.Button[DiaryView]):
             label=LocaleStr(key="detail", mi18n_game=Game.GENSHIN),
             style=discord.ButtonStyle.blurple,
             disabled=disabled,
+            custom_id="diary_log",
         )
 
     async def callback(self, i: Interaction) -> None:
@@ -524,7 +631,8 @@ class CurrencySelect(ui.Select[DiaryView]):
                     default=c.id == current,
                 )
                 for c in currencies
-            ]
+            ],
+            custom_id="diary_currency",
         )
 
     async def callback(self, i: Interaction) -> None:
@@ -535,7 +643,11 @@ class CurrencySelect(ui.Select[DiaryView]):
 
 class BackToSummaryButton(ui.Button[DiaryView]):
     def __init__(self) -> None:
-        super().__init__(label=LocaleStr(key="back_btn_label", mi18n_game=Game.GENSHIN), emoji=BACK)
+        super().__init__(
+            label=LocaleStr(key="back_btn_label", mi18n_game=Game.GENSHIN),
+            emoji=BACK,
+            custom_id="diary_back",
+        )
 
     async def callback(self, i: Interaction) -> None:
         view = self.view

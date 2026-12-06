@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from hoyo_buddy.db import Settings
+from hoyo_buddy.db import Settings, get_locale
 from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.l10n import LocaleStr
-from hoyo_buddy.ui import ToggleButton, View
+from hoyo_buddy.ui import ClassicSessionView, SessionState, ToggleButton
 
 if TYPE_CHECKING:
     from discord import Member, User
@@ -14,11 +14,23 @@ if TYPE_CHECKING:
     from hoyo_buddy.types import Interaction
 
 
-class TeamCardSettingsView(View):
-    def __init__(self, settings: Settings, *, author: User | Member, locale: Locale) -> None:
-        super().__init__(author=author, locale=locale)
+class TeamCardSettingsView(ClassicSessionView[SessionState]):
+    kind = "team_card_settings"
+    state_model = SessionState
+
+    def __init__(
+        self, settings: Settings, *, author: User | Member, locale: Locale, sid: str | None = None
+    ) -> None:
+        super().__init__(SessionState(author_id=author.id), sid=sid, author=author, locale=locale)
         self.settings = settings
         self._add_items()
+
+    @classmethod
+    async def restore(
+        cls, sid: str, state: SessionState, i: Interaction
+    ) -> TeamCardSettingsView | None:
+        settings = await Settings.get(user_id=state.author_id)
+        return cls(settings, author=i.user, locale=await get_locale(i), sid=sid)
 
     def _add_items(self) -> None:
         self.add_item(
@@ -31,6 +43,7 @@ class TeamCardSettingsView(View):
             title=LocaleStr(key="team_card_settings_embed_title"),
             description=LocaleStr(key="team_card_settings_embed_description"),
         )
+        await self.save(i)
         await i.response.send_message(embed=embed, view=self, ephemeral=True)
         self.message = await i.original_response()
 
@@ -46,4 +59,6 @@ class TeamCardDarkModeButton(ToggleButton[TeamCardSettingsView]):
 
     async def callback(self, i: Interaction) -> None:
         await super().callback(i, edit=True)
-        await Settings.filter(user_id=i.user.id).update(team_card_dark_mode=self.current_toggle)
+        # A queryset update would leave the cached Settings that restores read stale
+        self.view.settings.team_card_dark_mode = self.current_toggle
+        await self.view.settings.save(update_fields=("team_card_dark_mode",))

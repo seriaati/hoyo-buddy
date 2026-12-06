@@ -5,16 +5,17 @@ from typing import TYPE_CHECKING, Any
 from discord.utils import format_dt
 
 from hoyo_buddy.constants import AUTO_TASK_FEATURE_KEYS
-from hoyo_buddy.db import AutoTaskResult, HoyoAccount, get_dyk
+from hoyo_buddy.db import AutoTaskResult, HoyoAccount, User, get_dyk, get_locale
 from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.emojis import CHECK, get_game_emoji
 from hoyo_buddy.l10n import EnumStr, LocaleStr
-from hoyo_buddy.ui import View
+from hoyo_buddy.ui import ClassicSessionView, SessionState
+from hoyo_buddy.ui.settings.button import FakeSettingsButton
 
 from .. import SelectOption
 from .items.acc_select import AccountSelect
 from .items.add_acc_btn import AddAccountButton
-from .items.del_acc_btn import DeleteAccountButton
+from .items.del_acc_btn import DeleteAccountButton, DeleteAccountContinue
 from .items.edit_nickname_btn import EditNicknameButton
 
 if TYPE_CHECKING:
@@ -22,26 +23,71 @@ if TYPE_CHECKING:
 
     import discord
 
-    from hoyo_buddy.db import User
     from hoyo_buddy.enums import Locale
     from hoyo_buddy.types import AutoTaskType, Interaction
 
 
-class AccountManager(View):
+class AccountManagerState(SessionState):
+    selected_account_id: int | None = None
+    settings_button: bool = False
+    deleted: bool = False
+    """Whether the selected account was just deleted, showing only the continue button."""
+
+
+class AccountManager(ClassicSessionView[AccountManagerState]):
+    kind = "account_manager"
+    state_model = AccountManagerState
+
     def __init__(
         self,
         *,
-        author: discord.User | discord.Member | None,
+        author: discord.User | discord.Member,
         locale: Locale,
         user: User,
         accounts: Sequence[HoyoAccount],
+        settings_button: bool = False,
+        sid: str | None = None,
+        state: AccountManagerState | None = None,
     ) -> None:
-        super().__init__(author=author, locale=locale)
+        if state is None:
+            state = AccountManagerState(author_id=author.id, settings_button=settings_button)
+        super().__init__(state, sid=sid, author=author, locale=locale)
         self.user = user
         self.locale = locale
         self.accounts = accounts
-        self.selected_account: HoyoAccount | None = None
         self.task_results: list[AutoTaskResult] = []
+
+    @property
+    def selected_account(self) -> HoyoAccount | None:
+        return next((a for a in self.accounts if a.id == self.state.selected_account_id), None)
+
+    @selected_account.setter
+    def selected_account(self, account: HoyoAccount | None) -> None:
+        self.state.selected_account_id = None if account is None else account.id
+
+    @classmethod
+    async def restore(
+        cls, sid: str, state: AccountManagerState, i: Interaction
+    ) -> AccountManager | None:
+        user = await User.get(id=i.user.id)
+        view = cls(
+            author=i.user,
+            locale=await get_locale(i),
+            user=user,
+            accounts=await HoyoAccount.filter(user=user).all(),
+            sid=sid,
+            state=state,
+        )
+        if state.deleted:
+            view.show_deleted()
+        else:
+            view._add_items()
+        return view
+
+    def show_deleted(self) -> None:
+        self.state.deleted = True
+        self.clear_items()
+        self.add_item(DeleteAccountContinue())
 
     @property
     def _acc_embed(self) -> DefaultEmbed:
@@ -97,15 +143,18 @@ class AccountManager(View):
 
     def _add_items(self) -> None:
         if self.accounts:
-            self.selected_account = (
-                next((a for a in self.accounts if a.current), None) or self.accounts[0]
-            )
+            if self.selected_account is None:
+                self.selected_account = (
+                    next((a for a in self.accounts if a.current), None) or self.accounts[0]
+                )
             self.add_item(AccountSelect(self._get_account_options()))
             self.add_item(AddAccountButton())
             self.add_item(EditNicknameButton())
             self.add_item(DeleteAccountButton())
         else:
             self.add_item(AddAccountButton())
+        if self.state.settings_button:
+            self.add_item(FakeSettingsButton())
 
     def _get_account_options(self) -> list[SelectOption]:
         return [
@@ -118,11 +167,17 @@ class AccountManager(View):
             for account in self.accounts
         ]
 
+    def update_account_options(self) -> None:
+        select: AccountSelect = self.get_item("account_selector")
+        select.options_before_split = self._get_account_options()
+        select.options = select.process_options()
+
     async def start(self, i: Interaction) -> None:
         self._add_items()
         await self._fetch_task_results()
         embed = self._acc_embed
         await i.response.defer(ephemeral=True)
+        await self.save(i)
         self.message = await i.edit_original_response(
             embed=embed, view=self, content=await get_dyk(i)
         )
@@ -137,7 +192,7 @@ class AccountManager(View):
         if not soft:
             accounts = await HoyoAccount.filter(user=self.user).all()
             view = AccountManager(
-                author=self.author, locale=self.locale, user=self.user, accounts=accounts
+                author=i.user, locale=self.locale, user=self.user, accounts=accounts
             )
             await view.start(i)
         else:

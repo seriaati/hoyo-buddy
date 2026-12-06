@@ -56,6 +56,5 @@ class DeleteAccountButton(Button[AccountManager]):
             title=LocaleStr(key="account_deleted_title"),
             description=LocaleStr(key="account_deleted_description", account=str(account)),
         )
-        view.clear_items()
-        view.add_item(DeleteAccountContinue())
+        view.show_deleted()
         await i.response.edit_message(embed=embed, view=view)

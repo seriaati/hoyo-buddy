@@ -53,4 +53,6 @@ class EditNicknameButton(Button[AccountManager]):
 
         account.nickname = modal.nickname.value
         await account.save(update_fields=("nickname",))
+        # Restores build the account select from the database, so it must show the new nickname
+        self.view.update_account_options()
         await self.view.refresh(i, soft=True)

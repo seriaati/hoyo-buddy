@@ -1,0 +1,18 @@
+[Unit]
+Description=Traefik proxy for Hoyo Buddy interactions workers
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=traefik
+Group=traefik
+ExecStart=/usr/local/bin/traefik --configFile=/etc/traefik/traefik.yml
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

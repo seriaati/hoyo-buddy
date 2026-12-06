@@ -1,0 +1,17 @@
+# Static config, goes in /etc/traefik/traefik.yml
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+
+entryPoints:
+  interactions:
+    # Only Cloudflare Tunnel on this machine connects here, Dokploy's Traefik already has 80/443
+    address: 127.0.0.1:9080
+
+providers:
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true
+
+log:
+  level: INFO

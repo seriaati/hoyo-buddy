@@ -1,0 +1,30 @@
+# Dynamic config, goes in /etc/traefik/dynamic/. Ports must match PORTS in deploy_interactions.py.
+http:
+  routers:
+    hb-interactions:
+      rule: Path(`/interactions`)
+      entryPoints:
+        - interactions
+      service: hb-interactions
+      middlewares:
+        - hb-interactions-retry
+
+  middlewares:
+    hb-interactions-retry:
+      retry:
+        # A worker that is shutting down refuses connections before the health check notices, so
+        # the retry lands on the other one. Traefik only retries when no bytes reached the worker,
+        # so no interaction is handled twice
+        attempts: 3
+        initialInterval: 50ms
+
+  services:
+    hb-interactions:
+      loadBalancer:
+        healthCheck:
+          path: /health
+          interval: 2s
+          timeout: 1s
+        servers:
+          - url: http://127.0.0.1:9100
+          - url: http://127.0.0.1:9101

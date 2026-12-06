@@ -201,6 +201,7 @@ class Hoyo(commands.Cog):
             )
         )
         view = RedeemUI(account, available_codes, author=i.user, locale=locale)
+        await view.save(i)
         await i.followup.send(embed=view.start_embed, view=view, content=await get_dyk(i))
         view.message = await i.original_response()
 

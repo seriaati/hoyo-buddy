@@ -5,18 +5,18 @@ from typing import TYPE_CHECKING
 from discord import ButtonStyle
 from seria.utils import create_bullet_list
 
+from hoyo_buddy.db import HoyoAccount, get_locale
 from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.emojis import GIFT_OUTLINE, LOADING, REDEEM_GIFT
 from hoyo_buddy.enums import Game as GameEnum
 from hoyo_buddy.l10n import LocaleStr
-from hoyo_buddy.ui import Button, Label, Modal, TextInput, View
+from hoyo_buddy.ui import Button, ClassicSessionView, Label, Modal, SessionState, TextInput
 
 if TYPE_CHECKING:
     import aiohttp
     from discord import Member, User
     from genshin import Game
 
-    from hoyo_buddy.db import HoyoAccount
     from hoyo_buddy.enums import Locale
     from hoyo_buddy.types import Interaction
 
@@ -44,21 +44,44 @@ class GiftCodeModal(Modal):
     )
 
 
-class RedeemUI(View):
+class RedeemState(SessionState):
+    account_id: int
+    available_codes: list[str]
+
+
+class RedeemUI(ClassicSessionView[RedeemState]):
+    kind = "redeem"
+    state_model = RedeemState
+
     def __init__(
         self,
         account: HoyoAccount,
         available_codes: list[str],
         *,
-        author: User | Member | None,
+        author: User | Member,
         locale: Locale,
+        sid: str | None = None,
     ) -> None:
-        super().__init__(author=author, locale=locale)
+        state = RedeemState(
+            author_id=author.id, account_id=account.id, available_codes=available_codes
+        )
+        super().__init__(state, sid=sid, author=author, locale=locale)
         self.account = account
         self.account.client.set_lang(locale)
         self.available_codes = available_codes
 
         self._add_items()
+
+    @classmethod
+    async def restore(cls, sid: str, state: RedeemState, i: Interaction) -> RedeemUI | None:
+        account = await HoyoAccount.get_or_none(id=state.account_id)
+        if account is None:
+            return None
+        await HoyoAccount.load_show_uid(account)
+        await account.fetch_related("notif_settings")
+        return cls(
+            account, state.available_codes, author=i.user, locale=await get_locale(i), sid=sid
+        )
 
     @staticmethod
     async def fetch_available_codes(client: aiohttp.ClientSession, *, game: Game) -> list[str]:
@@ -118,6 +141,7 @@ class RedeemCodesButton(Button[RedeemUI]):
             label=LocaleStr(key="redeem_codes_button.label"),
             emoji=GIFT_OUTLINE,
             style=ButtonStyle.blurple,
+            custom_id="redeem_codes",
         )
 
     async def callback(self, i: Interaction) -> None:
@@ -147,6 +171,7 @@ class RedeemAllAvailableCodesButton(Button[RedeemUI]):
             label=LocaleStr(key="redeem_all_available_codes_button_label"),
             style=ButtonStyle.blurple,
             emoji=REDEEM_GIFT,
+            custom_id="redeem_all",
         )
 
     async def callback(self, i: Interaction) -> None:

@@ -28,6 +28,17 @@ from ..utils import get_discord_user_md_link
 if TYPE_CHECKING:
     from ..bot import HoyoBuddy
 
+ABOUT_ROLES = (
+    (1378911459366666260, "about_command.team_members"),
+    (1266651937411960882, "about_command.designers"),
+    (1010181916642787503, "about_command.translators"),
+    (1459757805442568263, "about_command.guide_writers"),
+    (1452445065929560115, "about_command.contributors"),
+    (1117992633827082251, "about_command.sponsors"),
+)
+ABOUT_ROLE_MEMBERS_KEY = "about_role_members"
+ABOUT_ROLE_MEMBERS_TTL = 3600
+
 
 class Others(commands.Cog):
     def __init__(self, bot: HoyoBuddy) -> None:
@@ -82,17 +93,25 @@ class Others(commands.Cog):
     async def before_update_stat_vcs(self) -> None:
         await self.bot.wait_until_ready()
 
-    @staticmethod
-    def _add_role_members_field(
-        embed: DefaultEmbed, guild: discord.Guild, *, role_id: int, key: str
-    ) -> None:
-        role = guild.get_role(role_id)
-        if role is None:
-            return
+    async def _get_role_member_links(self, guild: discord.Guild) -> dict[str, list[str]]:
+        cached: dict[str, list[str]] | None = await self.bot.cache.get(ABOUT_ROLE_MEMBERS_KEY)
+        if cached is not None:
+            return cached
 
+        # Fetched over REST because interactions workers have no member cache to chunk
+        links: dict[str, list[str]] = {str(role_id): [] for role_id, _ in ABOUT_ROLES}
+        async for member in guild.fetch_members(limit=None):
+            for role_id, _ in ABOUT_ROLES:
+                if member.get_role(role_id) is not None:
+                    links[str(role_id)].append(get_discord_user_md_link(member))
+
+        await self.bot.cache.set(ABOUT_ROLE_MEMBERS_KEY, links, ttl=ABOUT_ROLE_MEMBERS_TTL)
+        return links
+
+    @staticmethod
+    def _add_role_members_field(embed: DefaultEmbed, links: list[str], *, key: str) -> None:
         value = ""
-        for member in role.members:
-            link = get_discord_user_md_link(member)
+        for link in links:
             if len(value) + len(link) + 1 > 1024:
                 break
             value = f"{value} {link}".strip()
@@ -109,9 +128,6 @@ class Others(commands.Cog):
             msg = "This command can only be used in a server."
             raise ValueError(msg)
 
-        if not guild.chunked:
-            await guild.chunk()
-
         await UserSettings.get(user_id=i.user.id)
         locale = await get_locale(i)
         embed = DefaultEmbed(
@@ -120,19 +136,14 @@ class Others(commands.Cog):
             description=LocaleStr(key="about_embed.description"),
         )
 
-        for role_id, key in (
-            (1378911459366666260, "about_command.team_members"),
-            (1266651937411960882, "about_command.designers"),
-            (1010181916642787503, "about_command.translators"),
-            (1459757805442568263, "about_command.guide_writers"),
-            (1452445065929560115, "about_command.contributors"),
-            (1117992633827082251, "about_command.sponsors"),
-        ):
-            self._add_role_members_field(embed, guild, role_id=role_id, key=key)
+        role_member_links = await self._get_role_member_links(guild)
+        for role_id, key in ABOUT_ROLES:
+            self._add_role_members_field(embed, role_member_links[str(role_id)], key=key)
 
         # guild count
         embed.add_field(
-            name=LocaleStr(key="about_command.guild_count"), value=str(len(i.client.guilds))
+            name=LocaleStr(key="about_command.guild_count"),
+            value=str(self.bot.application.approximate_guild_count if self.bot.application else 0),
         )
 
         # ram usage

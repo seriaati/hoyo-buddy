@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import akasha
+import discord
 from discord import app_commands
 from discord.ext import commands
 from enka.errors import WrongUIDFormatError
@@ -38,6 +39,22 @@ GUILD_ONLY_MAX_UID_COUNT = 30
 class LeaderboardCog(commands.GroupCog, name=app_commands.locale_str("lb")):
     def __init__(self, bot: HoyoBuddy) -> None:
         self.bot = bot
+
+    @staticmethod
+    async def _get_guild_member_ids(guild: discord.Guild) -> list[int]:
+        # Fetched over REST because interactions workers have no member cache to chunk
+        member_ids: list[int] = []
+        try:
+            async for member in guild.fetch_members(limit=None):
+                if member.bot:
+                    continue
+                member_ids.append(member.id)
+                if len(member_ids) > GUILD_ONLY_MAX_MEMBER_COUNT:
+                    raise LeaderboardNotFoundError
+        except discord.Forbidden as e:
+            # Hoyo Buddy is only user-installed in this guild, so it can't list the members
+            raise LeaderboardNotFoundError from e
+        return member_ids
 
     @app_commands.command(
         name=app_commands.locale_str("akasha"), description=COMMANDS["lb akasha"].description
@@ -114,18 +131,11 @@ class LeaderboardCog(commands.GroupCog, name=app_commands.locale_str("lb")):
         if guild_only:
             if i.guild is None:
                 raise LeaderboardNotFoundError
-            if len([m for m in i.guild.members if not m.bot]) > GUILD_ONLY_MAX_MEMBER_COUNT:
-                raise LeaderboardNotFoundError
 
-            if not i.guild.chunked:
-                await i.guild.chunk()
-
-            for member in i.guild.members:
-                if member.bot:
-                    continue
-
+            member_ids = await self._get_guild_member_ids(i.guild)
+            for member_id in member_ids:
                 try:
-                    accounts = await self.bot.get_accounts(member.id, (Game.GENSHIN,))
+                    accounts = await self.bot.get_accounts(member_id, (Game.GENSHIN,))
                 except NoAccountFoundError:
                     continue
                 uids.extend(account.uid for account in accounts)

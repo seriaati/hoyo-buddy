@@ -83,6 +83,7 @@ class BuildSelect(Select[ProfileView]):
             self.view._build_id = int(self.values[0])
 
         build = self.build
+        self.view.state.drawn_build_id = None if isinstance(build, Character) else build.id
 
         if isinstance(build, Character):
             await self.view.update(i, self, character=build)

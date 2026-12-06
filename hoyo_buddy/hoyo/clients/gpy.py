@@ -666,22 +666,33 @@ class GenshinClient(ProxyGenshinClient):
 
     async def get_hoyolab_gi_characters(self) -> list[models.HoyolabGICharacter]:
         """Get Genshin Impact detailed characters in HoyolabGI format."""
-        data = await self.get_genshin_detailed_characters(self._account.uid)
-        return [await self.convert_gi_character(chara) for chara in data.characters]
+        data = await self.get_genshin_detailed_characters(self._account.uid, raw=True)
+        return await self.parse_hoyolab_gi_characters(data)
+
+    @classmethod
+    async def parse_hoyolab_gi_characters(
+        cls, data: Mapping[str, Any]
+    ) -> list[models.HoyolabGICharacter]:
+        """Parse raw `get_genshin_detailed_characters` data in HoyolabGI format."""
+        characters = genshin.models.GenshinDetailCharacters(**data).characters
+        return [await cls.convert_gi_character(chara) for chara in characters]
 
     async def get_hoyolab_hsr_characters(self) -> list[models.HoyolabHSRCharacter]:
         """Get characters in HoyolabHSR format."""
-        data = await self.get_starrail_characters(self.uid)
+        data = await self.get_starrail_characters(self.uid, raw=True)
+        return await self.parse_hoyolab_hsr_characters(data)
+
+    @classmethod
+    async def parse_hoyolab_hsr_characters(
+        cls, data: Mapping[str, Any]
+    ) -> list[models.HoyolabHSRCharacter]:
+        """Parse raw `get_starrail_characters` data in HoyolabHSR format."""
+        response = genshin.models.StarRailDetailCharacterResponse(**data)
 
         async with YattaAPIClient() as yatta_client:
             manual_avatar = await yatta_client.fetch_manual_avatar()
 
-        return [self.convert_hsr_character(c, manual_avatar) for c in data.avatar_list]
-
-    async def get_zzz_agents(
-        self, uid: int | None = None
-    ) -> Sequence[genshin.models.ZZZPartialAgent]:
-        return await super().get_zzz_agents(uid)
+        return [cls.convert_hsr_character(c, manual_avatar) for c in response.avatar_list]
 
     async def get_zzz_agent_upgrade_guides(
         self, ids: Sequence[int], uid: int | None = None

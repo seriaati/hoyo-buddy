@@ -12,7 +12,6 @@ if TYPE_CHECKING:
     from hoyo_buddy.types import Interaction
 
     from ..view import ProfileView
-    from .chara_select import CharacterSelect
 else:
     ProfileView = None
 
@@ -29,22 +28,6 @@ class PlayerInfoButton(Button[ProfileView]):
         )
 
     async def callback(self, i: Interaction) -> None:
-        self.disabled = True
-
-        disable_btns = (
-            "profile_card_settings",
-            "profile_build_select",
-            "profile_redraw_card",
-            "profile_show_uid",
-            "profile_substat_rolls",
-            "profile_substat_breakdown",
-        )
-        for btn in disable_btns:
-            button = self.view.get_item(btn)
-            button.disabled = True
-
-        chara_select: CharacterSelect = self.view.get_item("profile_character_select")
-        chara_select.update_options_defaults(values=["none"])
-
+        self.view.show_player_ui()
         self.view.render(self.view.player_embed)
         await i.response.edit_message(attachments=[], view=self.view)

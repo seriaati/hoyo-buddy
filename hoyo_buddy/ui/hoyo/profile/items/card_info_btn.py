@@ -17,7 +17,7 @@ else:
 
 class CardInfoButton(Button[ProfileView]):
     def __init__(self, *, row: int) -> None:
-        super().__init__(emoji=INFO, row=row)
+        super().__init__(emoji=INFO, custom_id="profile_card_info", row=row)
 
     async def callback(self, i: Interaction) -> None:
         embed = DefaultEmbed(

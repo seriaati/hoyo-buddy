@@ -12,6 +12,7 @@ import akasha
 import attr
 import enka
 import hb_data
+import pydantic
 from discord import File
 from genshin.models import ZZZPartialAgent
 from loguru import logger
@@ -28,7 +29,15 @@ from hoyo_buddy.constants import (
     locale_to_starrail_data_lang,
     locale_to_zenless_data_lang,
 )
-from hoyo_buddy.db import CustomImage, JSONFile, Settings, draw_locale, get_dyk
+from hoyo_buddy.db import (
+    CustomImage,
+    HoyoAccount,
+    JSONFile,
+    Settings,
+    draw_locale,
+    get_dyk,
+    get_locale,
+)
 from hoyo_buddy.db.utils import get_card_settings, get_default_color, is_supporter
 from hoyo_buddy.draw.card_data import CARD_DATA
 from hoyo_buddy.draw.main_funcs import (
@@ -86,7 +95,7 @@ if TYPE_CHECKING:
     from discord import Member, User
     from genshin.models import PartialGenshinUserStats, RecordCard, StarRailUserStats, ZZZFullAgent
 
-    from hoyo_buddy.db import CardSettings, HoyoAccount
+    from hoyo_buddy.db import CardSettings
     from hoyo_buddy.models.draw import SpineData
     from hoyo_buddy.types import Character, Interaction
     from hoyo_buddy.ui import Button, Select
@@ -147,7 +156,29 @@ async def _url_exists(session: aiohttp.ClientSession, url: str) -> bool:
     return _URL_EXISTS[url]
 
 
-class ProfileView(ui.LayoutView, PlayerEmbedMixin):
+class ProfileState(ui.SessionState):
+    uid: int
+    game: Game
+    account_id: int | None
+    character_ids: list[str] = pydantic.Field(default_factory=list)
+    showing_player: bool = True
+    build_id: int | Literal["current"] | None = None
+    drawn_build_id: int | None = None
+    """Build the card was last drawn from, None for the character's own data."""
+    initial_character_ids: list[str] = pydantic.Field(default_factory=list)
+    """Selected when the view was first built, which lists them first in the character select."""
+    card_filename: str = "card.webp"
+    zzz_outfit_id: int | None = None
+    """In-game outfit of the last drawn ZZZ agent."""
+    dyk: str = ""
+
+
+class ProfileView(ui.SessionView[ProfileState], PlayerEmbedMixin):
+    kind = "profile"
+    state_model = ProfileState
+    session_ttl = 30 * 60
+    stores_data = True
+
     def __init__(
         self,
         uid: int,
@@ -171,8 +202,19 @@ class ProfileView(ui.LayoutView, PlayerEmbedMixin):
         owner: enka.Owner | None = None,
         author: User | Member,
         locale: Locale,
+        raw_data: dict[str, Any],
+        sid: str | None = None,
+        state: ProfileState | None = None,
     ) -> None:
-        super().__init__(author=author, locale=locale)
+        if state is None:
+            state = ProfileState(
+                author_id=author.id,
+                uid=uid,
+                game=game,
+                account_id=account.id if account is not None else None,
+            )
+        super().__init__(state, sid=sid, author=author, locale=locale)
+        self.raw_data = raw_data
 
         # Hoyolab data
         self.hoyolab_hsr_characters = hoyolab_hsr_characters or []
@@ -191,7 +233,6 @@ class ProfileView(ui.LayoutView, PlayerEmbedMixin):
 
         self.uid = uid
         self.game = game
-        self.character_ids: list[str] = []
         self.characters: dict[str, Character] = {}
         self._param_character_ids = character_ids
 
@@ -200,15 +241,133 @@ class ProfileView(ui.LayoutView, PlayerEmbedMixin):
 
         self._owner_username: str | None = owner.username if owner is not None else None
         self._owner_hash: str | None = owner.hash if owner is not None else None
-        self._build_id: int | Literal["current"] | None = None
         self._rows: list[list[Button | Select]] = []
-        self.dyk = ""
-        self._card_filename = "card.webp"
 
         self.current_character: Character | None = None
         self._skins: dict[str, list[Skin]] | None = None
-        self._zzz_outfit_id: int | None = None
-        """In-game outfit of the last drawn ZZZ agent."""
+
+    @property
+    def character_ids(self) -> list[str]:
+        return self.state.character_ids
+
+    @character_ids.setter
+    def character_ids(self, value: list[str]) -> None:
+        self.state.character_ids = value
+
+    @property
+    def _build_id(self) -> int | Literal["current"] | None:
+        return self.state.build_id
+
+    @_build_id.setter
+    def _build_id(self, value: int | Literal["current"] | None) -> None:
+        self.state.build_id = value
+
+    @property
+    def dyk(self) -> str:
+        return self.state.dyk
+
+    @dyk.setter
+    def dyk(self, value: str) -> None:
+        self.state.dyk = value
+
+    @property
+    def _card_filename(self) -> str:
+        return self.state.card_filename
+
+    @_card_filename.setter
+    def _card_filename(self, value: str) -> None:
+        self.state.card_filename = value
+
+    @property
+    def _zzz_outfit_id(self) -> int | None:
+        return self.state.zzz_outfit_id
+
+    @_zzz_outfit_id.setter
+    def _zzz_outfit_id(self, value: int | None) -> None:
+        self.state.zzz_outfit_id = value
+
+    @classmethod
+    async def restore(cls, sid: str, state: ProfileState, i: Interaction) -> ProfileView | None:
+        # ruff:ignore[import-outside-top-level]
+        from hoyo_buddy.commands.profile import ProfileCommand  # imports this module
+
+        raw_data = await cls.load_data(i, sid)
+        if raw_data is None:
+            return None
+
+        account = None
+        if state.account_id is not None:
+            account = await HoyoAccount.get_or_none(id=state.account_id)
+            if account is None:
+                return None
+            await HoyoAccount.load_show_uid(account)
+
+        command = ProfileCommand(
+            uid=state.uid,
+            game=state.game,
+            account=account,
+            character_ids=[],
+            locale=await get_locale(i),
+            user=i.user,
+        )
+        view = await command.restore(raw_data, sid=sid, state=state)
+        await view._restore_ui(i)
+        return view
+
+    async def _restore_ui(self, i: Interaction) -> None:
+        """Put the items back in the state the message shows."""
+        self._set_characters()
+        self._add_items(await Settings.get(user_id=i.user.id))
+        # Items can only be looked up once they're in the view
+        self.render(self.player_embed)
+
+        if self.state.showing_player:
+            if self.character_ids:
+                self.show_player_ui()
+        else:
+            is_team = len(self.character_ids) > 1
+            build_id = self._build_id
+            CharacterSelect.update_ui(self, character_id=self.character_ids[0], is_team=is_team)
+            self._build_id = build_id
+            build_select: BuildSelect = self.get_item("profile_build_select")
+            if not build_select.disabled:
+                for option in build_select.options:
+                    option.default = option.value == str(build_id)
+
+            if not is_team:
+                self.current_character = self._drawn_character()
+            card_settings = await get_card_settings(
+                i.user.id, self.character_ids[0], game=self.game
+            )
+            await self._sync_card_ui(card_settings, is_team=is_team)
+
+        self.render(self.player_embed if self.state.showing_player else self.card_embed)
+
+    def _drawn_character(self) -> Character:
+        character_id = self.character_ids[0]
+        for build in self._builds.get(character_id, []):
+            if build.id == self.state.drawn_build_id:
+                character = build.character
+                if isinstance(character, enka.zzz.Agent):
+                    return GenshinClient.convert_zzz_character(character)
+                return character
+        return self.characters[character_id]
+
+    def show_player_ui(self) -> None:
+        self.state.showing_player = True
+        for custom_id in (
+            "profile_player_info",
+            "profile_card_settings",
+            "profile_build_select",
+            "profile_redraw_card",
+            "profile_show_uid",
+            "profile_substat_rolls",
+            "profile_substat_breakdown",
+        ):
+            self.get_item(custom_id).disabled = True
+        chara_select: CharacterSelect = self.get_item("profile_character_select")
+        for option in chara_select.options_before_split:
+            option.default = False
 
     async def _get_hsr_character_color(self, *, user_id: int, character_id: str) -> str:
         card_setting = await get_card_settings(user_id, character_id, game=self.game)
@@ -401,7 +560,8 @@ class ProfileView(ui.LayoutView, PlayerEmbedMixin):
             characters = [
                 i[1]
                 for i in sorted(
-                    self.characters.items(), key=lambda x: x[0] not in self.character_ids
+                    self.characters.items(),
+                    key=lambda x: x[0] not in self.state.initial_character_ids,
                 )
             ]
             self._rows.append(
@@ -1164,6 +1324,25 @@ class ProfileView(ui.LayoutView, PlayerEmbedMixin):
         # Also update the saved state, enable_items() restores it after the loading state
         self.item_states[skin_select.custom_id] = skin_select.disabled = not skins
 
+    async def _sync_card_ui(self, card_settings: CardSettings, *, is_team: bool) -> None:
+        if self.game in SKIN_TEMPLATES:
+            await self._update_skin_select(card_settings, is_team=is_team)
+
+        # The UID is only drawn on single-character Hoyo Buddy templates
+        show_uid_btn: ShowUIDButton = self.get_item("profile_show_uid")
+        self.item_states[cast("str", show_uid_btn.custom_id)] = show_uid_btn.disabled = (
+            is_team or "hb" not in card_settings.template or not self._can_toggle_uid
+        )
+        template_name = get_template_name(card_settings.template)
+        rolls_btn: SubstatRollsButton = self.get_item("profile_substat_rolls")
+        self.item_states[cast("str", rolls_btn.custom_id)] = rolls_btn.disabled = (
+            not is_team and template_name not in {"hb", "enka"}
+        )
+        breakdown_btn: SubstatBreakdownButton = self.get_item("profile_substat_breakdown")
+        self.item_states[cast("str", breakdown_btn.custom_id)] = breakdown_btn.disabled = (
+            is_team or template_name != "hb"
+        )
+
     async def update(
         self,
         i: Interaction,
@@ -1172,6 +1351,8 @@ class ProfileView(ui.LayoutView, PlayerEmbedMixin):
         unset_loading_state: bool = True,
         character: Character | None = None,
     ) -> None:
+        if character is None:
+            self.state.drawn_build_id = None
         card_settings = await get_card_settings(i.user.id, self.character_ids[0], game=self.game)
         is_team = len(self.character_ids) > 1
 
@@ -1209,23 +1390,8 @@ class ProfileView(ui.LayoutView, PlayerEmbedMixin):
         # Discord caches attachments by filename, so reusing one can show the previous card
         self._card_filename = f"card_{uuid.uuid4().hex[:8]}.webp"
         attachments = [File(bytes_obj, filename=self._card_filename)]
-        if self.game in SKIN_TEMPLATES:
-            await self._update_skin_select(card_settings, is_team=is_team)
-
-        # The UID is only drawn on single-character Hoyo Buddy templates
-        show_uid_btn: ShowUIDButton = self.get_item("profile_show_uid")
-        self.item_states["profile_show_uid"] = show_uid_btn.disabled = (
-            is_team or "hb" not in card_settings.template or not self._can_toggle_uid
-        )
-        template_name = get_template_name(card_settings.template)
-        rolls_btn: SubstatRollsButton = self.get_item("profile_substat_rolls")
-        self.item_states["profile_substat_rolls"] = rolls_btn.disabled = (
-            not is_team and template_name not in {"hb", "enka"}
-        )
-        breakdown_btn: SubstatBreakdownButton = self.get_item("profile_substat_breakdown")
-        self.item_states["profile_substat_breakdown"] = breakdown_btn.disabled = (
-            is_team or template_name != "hb"
-        )
+        await self._sync_card_ui(card_settings, is_team=is_team)
+        self.state.showing_player = False
         self.render(self.card_embed)
 
         if unset_loading_state and item is not None:
@@ -1235,16 +1401,21 @@ class ProfileView(ui.LayoutView, PlayerEmbedMixin):
 
     async def start(self, i: Interaction) -> None:
         self._set_characters()
+        self.state.initial_character_ids = list(self.character_ids)
         self._add_items(await Settings.get(user_id=i.user.id))
 
         self.dyk = await get_dyk(i)
         self.render(self.player_embed)
+        await self.save_data(i, self.raw_data)
 
         if self.character_ids:
             CharacterSelect.update_ui(
                 self, character_id=self.character_ids[0], is_team=len(self.character_ids) > 1
             )
-            return await self.update(i, unset_loading_state=False)
+            await self.update(i, unset_loading_state=False)
+            await self.save(i)
+            return
 
+        await self.save(i)
         await i.followup.send(view=self)
         self.message = await i.original_response()

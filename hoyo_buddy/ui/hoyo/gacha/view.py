@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 from itertools import starmap
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
+
+import discord
+import pydantic
 
 from hoyo_buddy import emojis, ui
 from hoyo_buddy.api.schemas import GachaParams
 from hoyo_buddy.config import CONFIG
 from hoyo_buddy.constants import FRONTEND_URLS, MW_BANNER_TYPES, MW_EVENT_BANNER_TYPES
-from hoyo_buddy.db import draw_locale, get_dyk
+from hoyo_buddy.db import HoyoAccount, draw_locale, get_dyk, get_locale
 from hoyo_buddy.draw.main_funcs import draw_gacha_summary_card
 from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.emojis import CURRENCY_EMOJIS
@@ -19,34 +22,71 @@ from hoyo_buddy.ui import Button, Select, SelectOption
 from hoyo_buddy.utils import ephemeral
 
 if TYPE_CHECKING:
-    import discord
-
-    from hoyo_buddy.db import HoyoAccount
     from hoyo_buddy.enums import Locale
     from hoyo_buddy.models.gacha_summary import GachaRank, GachaSummary
-    from hoyo_buddy.types import Interaction, User
+    from hoyo_buddy.types import Interaction
 
 CARD_FILENAME = "gacha_summary.webp"
 
 
-class ViewGachaLogView(ui.LayoutView):
-    def __init__(self, account: HoyoAccount, *, author: User, locale: Locale) -> None:
-        super().__init__(author=author, locale=locale)
-        self.account = account
+class ViewGachaLogState(ui.SessionState):
+    account_id: int
+    banner_type: int
+    avatar_url: str | None = None
+    dyk: str = ""
+    embed: dict[str, Any] = pydantic.Field(default_factory=dict)
+    """The shown embed, as rebuilding it takes the whole summary."""
 
-        banner_type = next(iter(BANNER_TYPE_NAMES[account.game]), None)
-        if banner_type is None:
-            msg = "No banner types found"
-            raise ValueError(msg)
-        self.banner_type = banner_type
+
+class ViewGachaLogView(ui.SessionView[ViewGachaLogState]):
+    kind = "gacha_log_view"
+    state_model = ViewGachaLogState
+
+    def __init__(
+        self,
+        account: HoyoAccount,
+        *,
+        author: discord.User | discord.Member,
+        locale: Locale,
+        sid: str | None = None,
+        state: ViewGachaLogState | None = None,
+    ) -> None:
+        if state is None:
+            banner_type = next(iter(BANNER_TYPE_NAMES[account.game]), None)
+            if banner_type is None:
+                msg = "No banner types found"
+                raise ValueError(msg)
+            state = ViewGachaLogState(
+                author_id=author.id, account_id=account.id, banner_type=banner_type
+            )
+        super().__init__(state, sid=sid, author=author, locale=locale)
+        self.account = account
 
         self.web_app_button = GoToWebAppButton(self.get_web_app_url())
         self._rows: list[list[Any]] = [
             [BannerTypeSelector(account.game, current=self.banner_type)],
             [self.web_app_button],
         ]
-        self._avatar_url: str | None = None
-        self.dyk = ""
+
+    @property
+    def banner_type(self) -> int:
+        return self.state.banner_type
+
+    @banner_type.setter
+    def banner_type(self, value: int) -> None:
+        self.state.banner_type = value
+
+    @classmethod
+    async def restore(
+        cls, sid: str, state: ViewGachaLogState, i: Interaction
+    ) -> ViewGachaLogView | None:
+        account = await HoyoAccount.get_or_none(id=state.account_id)
+        if account is None:
+            return None
+        await HoyoAccount.load_show_uid(account)
+        view = cls(account, author=i.user, locale=await get_locale(i), sid=sid, state=state)
+        view.render(discord.Embed.from_dict(state.embed))
+        return view
 
     def get_web_app_url(self) -> str:
         params = GachaParams(
@@ -58,10 +98,11 @@ class ViewGachaLogView(ui.LayoutView):
         return f"{FRONTEND_URLS[CONFIG.env]}/gacha_log?{params.to_query_string()}"
 
     def render(self, embed: discord.Embed) -> None:
+        self.state.embed = cast("dict[str, Any]", embed.to_dict())
         self.clear_items()
         self.add_item(ui.EmbedContainer(embed, *starmap(ui.ActionRow, self._rows)))
-        if self.dyk:
-            self.add_item(ui.TextDisplay(self.dyk))
+        if self.state.dyk:
+            self.add_item(ui.TextDisplay(self.state.dyk))
 
     def get_ranking_str(self, rank: GachaRank | None) -> str:
         if rank is None:
@@ -76,15 +117,17 @@ class ViewGachaLogView(ui.LayoutView):
         return not (self.account.game is Game.GENSHIN and self.banner_type in MW_BANNER_TYPES)
 
     async def build(self, i: Interaction) -> tuple[DefaultEmbed, discord.File | None]:
-        if self._avatar_url is None:
-            self._avatar_url = await fetch_player_avatar(self.account) or i.user.display_avatar.url
+        if self.state.avatar_url is None:
+            self.state.avatar_url = (
+                await fetch_player_avatar(self.account) or i.user.display_avatar.url
+            )
 
         summary = await build_gacha_summary(
             self.account,
             banner_type=self.banner_type,
             pool=i.client.pool,
             locale=self.locale,
-            avatar_url=self._avatar_url,
+            avatar_url=self.state.avatar_url,
         )
         if not self.shows_card:
             return self.get_stats_embed(summary), None
@@ -250,9 +293,10 @@ class ViewGachaLogView(ui.LayoutView):
 
     async def start(self, i: Interaction) -> None:
         await i.response.defer(ephemeral=ephemeral(i))
-        self.dyk = await get_dyk(i)
+        self.state.dyk = await get_dyk(i)
         embed, file_ = await self.build(i)
         self.render(embed)
+        await self.save(i)
         if file_ is None:
             await i.followup.send(view=self)
         else:
@@ -268,6 +312,7 @@ class BannerTypeSelector(Select[ViewGachaLogView]):
                 SelectOption(label=name, value=str(banner_type), default=banner_type == current)
                 for banner_type, name in BANNER_TYPE_NAMES[game].items()
             ],
+            custom_id="gacha_log_banner_type",
         )
 
     async def callback(self, i: Interaction) -> Any:

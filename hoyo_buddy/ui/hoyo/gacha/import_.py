@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any
 import discord
 import genshin
 
-from hoyo_buddy.db import get_dyk
+from hoyo_buddy.db import HoyoAccount, get_dyk, get_locale
 from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.emojis import ANDROID, COOKIE, DESKTOP, IOS, LINK, LOADING
 from hoyo_buddy.enums import Game, Platform
@@ -21,12 +21,19 @@ from hoyo_buddy.hoyo.gacha_import import (
     save_records,
 )
 from hoyo_buddy.l10n import LocaleStr
-from hoyo_buddy.ui import Button, Label, Modal, TextInput, URLButtonView, View
+from hoyo_buddy.ui import (
+    Button,
+    ClassicSessionView,
+    Label,
+    Modal,
+    SessionState,
+    TextInput,
+    URLButtonView,
+)
 
 if TYPE_CHECKING:
-    from hoyo_buddy.db import HoyoAccount
     from hoyo_buddy.enums import Locale
-    from hoyo_buddy.types import Interaction, User
+    from hoyo_buddy.types import Interaction
 
 PS_CODE = """
 Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex "&{$((New-Object System.Net.WebClient).DownloadString('https://gacha.studiobutter.io.vn/start.ps1?ref_type=heads'))}"
@@ -36,10 +43,50 @@ IOS_VIDEO_URL = "https://youtu.be/WfBpraUq41c"
 ANDROID_VIDEO_URL = "https://youtu.be/CeQQoFKLwPY"
 
 
-class GachaImportView(View):
-    def __init__(self, account: HoyoAccount, *, author: User, locale: Locale) -> None:
-        super().__init__(author=author, locale=locale)
+class GachaImportState(SessionState):
+    account_id: int
+
+
+class GachaImportView(ClassicSessionView[GachaImportState]):
+    kind = "gacha_import"
+    state_model = GachaImportState
+
+    def __init__(
+        self,
+        account: HoyoAccount,
+        *,
+        author: discord.User | discord.Member,
+        locale: Locale,
+        sid: str | None = None,
+    ) -> None:
+        state = GachaImportState(author_id=author.id, account_id=account.id)
+        super().__init__(state, sid=sid, author=author, locale=locale)
         self.account = account
+        self._add_items()
+
+    @classmethod
+    async def restore(
+        cls, sid: str, state: GachaImportState, i: Interaction
+    ) -> GachaImportView | None:
+        account = await HoyoAccount.get_or_none(id=state.account_id)
+        if account is None:
+            return None
+        await HoyoAccount.load_show_uid(account)
+        return cls(account, author=i.user, locale=await get_locale(i), sid=sid)
+
+    def _add_items(self) -> None:
+        items: list[Button[GachaImportView]] = [
+            URLImport(self.account),
+            PCButton(),
+            IOSButton(),
+            AndroidButton(),
+        ]
+        if self.account.platform is Platform.HOYOLAB and (
+            self.account.game is Game.ZZZ
+            or (self.account.game is Game.GENSHIN and self.account.can_use_cookie_token)
+        ):
+            items.insert(0, HoyolabImport(self.account))
+        self.add_items(items)
 
     @property
     def embed(self) -> DefaultEmbed:
@@ -67,18 +114,7 @@ class GachaImportView(View):
         ).add_acc_info(self.account)
 
     async def start(self, i: Interaction) -> Any:
-        items: list[Button[GachaImportView]] = [
-            URLImport(self.account),
-            PCButton(),
-            IOSButton(),
-            AndroidButton(),
-        ]
-        if self.account.platform is Platform.HOYOLAB and (
-            self.account.game is Game.ZZZ
-            or (self.account.game is Game.GENSHIN and self.account.can_use_cookie_token)
-        ):
-            items.insert(0, HoyolabImport(self.account))
-        self.add_items(items)
+        await self.save(i)
         await i.response.send_message(embed=self.embed, view=self, content=await get_dyk(i))
         self.message = await i.original_response()
 
@@ -113,7 +149,10 @@ class GachaImportView(View):
 class PCButton(Button[GachaImportView]):
     def __init__(self) -> None:
         super().__init__(
-            label=LocaleStr(key="gacha_import_pc_player_button_label"), emoji=DESKTOP, row=1
+            label=LocaleStr(key="gacha_import_pc_player_button_label"),
+            emoji=DESKTOP,
+            custom_id="gacha_import_pc",
+            row=1,
         )
 
     async def callback(self, i: Interaction) -> Any:
@@ -131,7 +170,7 @@ class PCButton(Button[GachaImportView]):
 
 class IOSButton(Button[GachaImportView]):
     def __init__(self) -> None:
-        super().__init__(label="iOS", emoji=IOS, row=1)
+        super().__init__(label="iOS", emoji=IOS, custom_id="gacha_import_ios", row=1)
 
     async def callback(self, i: Interaction) -> Any:
         await i.response.send_message(content=IOS_VIDEO_URL, ephemeral=True)
@@ -140,7 +179,10 @@ class IOSButton(Button[GachaImportView]):
 class AndroidButton(Button[GachaImportView]):
     def __init__(self) -> None:
         super().__init__(
-            label=LocaleStr(key="gacha_import_android_button_label"), emoji=ANDROID, row=1
+            label=LocaleStr(key="gacha_import_android_button_label"),
+            emoji=ANDROID,
+            custom_id="gacha_import_android",
+            row=1,
         )
 
     async def callback(self, i: Interaction) -> Any:
@@ -153,6 +195,7 @@ class HoyolabImport(Button[GachaImportView]):
             label=LocaleStr(key="gacha_import_hoyolab_button_label"),
             emoji=COOKIE,
             style=discord.ButtonStyle.primary,
+            custom_id="gacha_import_hoyolab",
             row=0,
         )
         self.account = account
@@ -191,6 +234,7 @@ class URLImport(Button[GachaImportView]):
             label=LocaleStr(key="gacha_import_url_modal_title"),
             emoji=LINK,
             style=discord.ButtonStyle.primary,
+            custom_id="gacha_import_url",
             row=0,
         )
         self.account = account

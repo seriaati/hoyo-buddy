@@ -10,24 +10,57 @@ import orjson
 from discord import ButtonStyle
 
 from hoyo_buddy.constants import UIGF_GAME_KEYS
-from hoyo_buddy.db import GachaHistory, get_dyk
+from hoyo_buddy.db import GachaHistory, HoyoAccount, get_dyk, get_locale
 from hoyo_buddy.embeds import DefaultEmbed, ErrorEmbed
 from hoyo_buddy.emojis import DELETE, EXPORT
 from hoyo_buddy.enums import Game
 from hoyo_buddy.l10n import LocaleStr
-from hoyo_buddy.ui import Button, View
+from hoyo_buddy.ui import Button, ClassicSessionView, SessionState
 from hoyo_buddy.utils import ephemeral
 
 if TYPE_CHECKING:
-    from hoyo_buddy.db import HoyoAccount
     from hoyo_buddy.enums import Locale
-    from hoyo_buddy.types import Interaction, User
+    from hoyo_buddy.types import Interaction
 
 
-class GachaLogManageView(View):
-    def __init__(self, account: HoyoAccount, *, author: User, locale: Locale) -> None:
-        super().__init__(author=author, locale=locale)
+class GachaLogManageState(SessionState):
+    account_id: int
+    confirming_delete: bool = False
+
+
+class GachaLogManageView(ClassicSessionView[GachaLogManageState]):
+    kind = "gacha_log_manage"
+    state_model = GachaLogManageState
+
+    def __init__(
+        self,
+        account: HoyoAccount,
+        *,
+        author: discord.User | discord.Member,
+        locale: Locale,
+        sid: str | None = None,
+        state: GachaLogManageState | None = None,
+    ) -> None:
+        if state is None:
+            state = GachaLogManageState(author_id=author.id, account_id=account.id)
+        super().__init__(state, sid=sid, author=author, locale=locale)
         self.account = account
+        if state.confirming_delete:
+            self.add_item(DeleteConfirmButton())
+            self.add_item(DeleteCancelButton())
+        else:
+            self.add_item(ExportButton())
+            self.add_item(DeleteButton())
+
+    @classmethod
+    async def restore(
+        cls, sid: str, state: GachaLogManageState, i: Interaction
+    ) -> GachaLogManageView | None:
+        account = await HoyoAccount.get_or_none(id=state.account_id)
+        if account is None:
+            return None
+        await HoyoAccount.load_show_uid(account)
+        return cls(account, author=i.user, locale=await get_locale(i), sid=sid, state=state)
 
     async def start(self, i: Interaction) -> Any:
         log_count = await GachaHistory.filter(account=self.account).count()
@@ -39,8 +72,7 @@ class GachaLogManageView(View):
         )
         embed.add_acc_info(self.account)
 
-        self.add_item(ExportButton())
-        self.add_item(DeleteButton())
+        await self.save(i)
         await i.response.send_message(embed=embed, view=self, content=await get_dyk(i))
         self.message = await i.original_response()
 
@@ -51,6 +83,7 @@ class DeleteButton(Button[GachaLogManageView]):
             label=LocaleStr(key="gacha_log_delete_button_label"),
             style=ButtonStyle.red,
             emoji=DELETE,
+            custom_id="gacha_log_delete",
         )
 
     async def callback(self, i: Interaction) -> Any:
@@ -64,6 +97,7 @@ class DeleteButton(Button[GachaLogManageView]):
         )
         embed.add_acc_info(account)
 
+        view.state.confirming_delete = True
         view.clear_items()
         view.add_item(DeleteConfirmButton())
         view.add_item(DeleteCancelButton())
@@ -76,6 +110,7 @@ class DeleteConfirmButton(Button[GachaLogManageView]):
             label=LocaleStr(key="gacha_log_delete_confirm_button_label"),
             style=ButtonStyle.red,
             emoji=DELETE,
+            custom_id="gacha_log_delete_confirm",
         )
 
     async def callback(self, i: Interaction) -> Any:
@@ -93,7 +128,9 @@ class DeleteConfirmButton(Button[GachaLogManageView]):
 
 class DeleteCancelButton(Button[GachaLogManageView]):
     def __init__(self) -> None:
-        super().__init__(label=LocaleStr(key="cancel_button_label"))
+        super().__init__(
+            label=LocaleStr(key="cancel_button_label"), custom_id="gacha_log_delete_cancel"
+        )
 
     async def callback(self, i: Interaction) -> Any:
         await i.response.edit_message(view=None)
@@ -105,6 +142,7 @@ class ExportButton(Button[GachaLogManageView]):
             label=LocaleStr(key="gacha_log_export_button_label"),
             style=ButtonStyle.blurple,
             emoji=EXPORT,
+            custom_id="gacha_log_export",
         )
 
     async def callback(self, i: Interaction) -> Any:

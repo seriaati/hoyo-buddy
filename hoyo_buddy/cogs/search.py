@@ -53,14 +53,17 @@ class Search(
             return
 
         await self._load_search_autofill()
+        if not self.bot.gateway:
+            self.reload_search_autofill.start()
+            return
+
         if not self.bot.search_autofill:
             asyncio.create_task(self._setup_search_autofill())
         self.update_search_autofill.start()
 
     async def cog_unload(self) -> None:
-        if not self.bot.config.search:
-            return
         self.update_search_autofill.cancel()
+        self.reload_search_autofill.cancel()
 
     @tasks.loop(time=datetime.time(11, 0, 0, tzinfo=UTC_8))
     async def update_search_autofill(self) -> None:
@@ -72,6 +75,15 @@ class Search(
     @update_search_autofill.before_loop
     async def before_update_search_autofill(self) -> None:
         await self.bot.wait_until_ready()
+
+    # Workers don't build the choices: the gateway process does and saves them to the database
+    @tasks.loop(hours=1)
+    async def reload_search_autofill(self) -> None:
+        if self.reload_search_autofill.current_loop == 0:
+            # Choices were just loaded in cog_load
+            return
+
+        await self._load_search_autofill()
 
     def _serialize_search_autofill(self) -> dict[str, Any]:
         original = dict(self.bot.search_autofill)

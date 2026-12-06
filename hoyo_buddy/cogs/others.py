@@ -46,13 +46,11 @@ class Others(commands.Cog):
         self.repo_url = "https://github.com/seriaati/hoyo-buddy"
 
     async def cog_load(self) -> None:
-        if CONFIG.is_dev:
+        if CONFIG.is_dev or not self.bot.gateway:
             return
         self.update_stat_vcs.start()
 
     def cog_unload(self) -> None:
-        if CONFIG.is_dev:
-            return
         self.update_stat_vcs.cancel()
 
     @tasks.loop(hours=2)

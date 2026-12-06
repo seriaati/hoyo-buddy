@@ -95,6 +95,7 @@ class HoyoBuddy(commands.AutoShardedBot):
         pool: asyncpg.Pool,
         config: Config,
         executor: concurrent.futures.Executor,
+        gateway: bool,
     ) -> None:
         self.version = get_project_version()
 
@@ -144,6 +145,9 @@ class HoyoBuddy(commands.AutoShardedBot):
         self.farm_check_running: bool = False
 
         self.executor = executor
+        # False in interactions workers, which only log in over REST and never get gateway
+        # events or a guild/member cache
+        self.gateway = gateway
 
     @staticmethod
     def get_command_name(command: app_commands.Command) -> str:
@@ -184,7 +188,7 @@ class HoyoBuddy(commands.AutoShardedBot):
             if not self.config.prometheus and cog_name == "prometheus":
                 continue
 
-            if self.config.is_dev and cog_name == "health":
+            if (self.config.is_dev or not self.gateway) and cog_name == "health":
                 continue
 
             try:
@@ -240,6 +244,9 @@ class HoyoBuddy(commands.AutoShardedBot):
 
         await CARD_DATA.load()
         self.loop.set_exception_handler(self.asyncio_erorr_handler)
+
+        if not self.gateway:
+            return
 
         shards, _gateway_url, _session_limit = await self.http.get_bot_gateway()
         logger.info(f"Spawning {shards} shards")

@@ -12,6 +12,7 @@ class Config(BaseSettings):
     discord_token: str
     discord_client_id: int
     discord_client_secret: str
+    discord_public_key: str | None = None
 
     # AI image generation
     nai_token: str | None = None
@@ -43,6 +44,10 @@ class Config(BaseSettings):
     # Ports
     api_port: int | None = None
     prometheus_port: int | None = None
+
+    # Interactions worker (run_interactions.py)
+    interactions_host: str = "127.0.0.1"
+    interactions_port: int | None = None
 
     # Command-line arguments
     search: bool = False

@@ -5,22 +5,22 @@ from typing import TYPE_CHECKING, Any
 import genshin
 from genshin.models.hoyolab.record import PlanetRecordCard
 
-from hoyo_buddy.db import get_dyk
+from hoyo_buddy.db import HoyoAccount, get_dyk, get_locale
 from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.emojis import get_game_emoji
 from hoyo_buddy.enums import Game
 from hoyo_buddy.exceptions import FeatureNotImplementedError
 from hoyo_buddy.icons import get_game_icon
 from hoyo_buddy.l10n import EnumStr, LocaleStr
-from hoyo_buddy.ui import Select, SelectOption, View
+from hoyo_buddy.ui import ClassicSessionView, Select, SelectOption, SessionState
 from hoyo_buddy.utils import blur_uid
 
 if TYPE_CHECKING:
+    import discord
     from genshin.models import RecordCard
 
-    from hoyo_buddy.db import HoyoAccount
     from hoyo_buddy.enums import Locale
-    from hoyo_buddy.types import Interaction, User
+    from hoyo_buddy.types import Interaction
 
 
 def get_label(card: RecordCard) -> str:
@@ -29,14 +29,61 @@ def get_label(card: RecordCard) -> str:
     return f"{card.nickname} ({blur_uid(card.uid)})"
 
 
-class StatsView(View):
+class StatsState(SessionState):
+    account_ids: list[int]
+    account_id: int
+    """The account selected in the switcher."""
+
+
+class StatsView(ClassicSessionView[StatsState]):
+    kind = "stats"
+    state_model = StatsState
+
     def __init__(
-        self, accounts: list[HoyoAccount], current_account_id: int, *, author: User, locale: Locale
+        self,
+        accounts: list[HoyoAccount],
+        current_account_id: int,
+        *,
+        author: discord.User | discord.Member,
+        locale: Locale,
+        sid: str | None = None,
+        state: StatsState | None = None,
     ) -> None:
-        super().__init__(author=author, locale=locale)
+        account = next((acc for acc in accounts if acc.id == current_account_id), accounts[0])
+        if state is None:
+            state = StatsState(
+                author_id=author.id, account_ids=[acc.id for acc in accounts], account_id=account.id
+            )
+        super().__init__(state, sid=sid, author=author, locale=locale)
         self.accounts = accounts
-        self.account = next((acc for acc in accounts if acc.id == current_account_id), accounts[0])
+        self.account = account
         self.add_item(AccountSwitcher(accounts, self.account))
+
+    @property
+    def account(self) -> HoyoAccount:
+        return self._account
+
+    @account.setter
+    def account(self, value: HoyoAccount) -> None:
+        self._account = value
+        self.state.account_id = value.id
+
+    @classmethod
+    async def restore(cls, sid: str, state: StatsState, i: Interaction) -> StatsView | None:
+        accounts_by_id = {acc.id: acc for acc in await HoyoAccount.filter(id__in=state.account_ids)}
+        if any(id_ not in accounts_by_id for id_ in state.account_ids):
+            return None
+        await HoyoAccount.load_show_uid(*accounts_by_id.values())
+
+        accounts = [accounts_by_id[id_] for id_ in state.account_ids]
+        return cls(
+            accounts,
+            state.account_id,
+            author=i.user,
+            locale=await get_locale(i),
+            sid=sid,
+            state=state,
+        )
 
     def _get_user_embed(
         self, *, level: int, fields: dict[str, Any], avatar: str | None
@@ -199,6 +246,7 @@ class StatsView(View):
         if acc_select is not None:
             await acc_select.unset_loading_state(i, embed=embed)
         else:
+            await self.save(i)
             await i.followup.send(embed=embed, view=self, content=await get_dyk(i))
 
         self.message = await i.original_response()
@@ -217,6 +265,7 @@ class AccountSwitcher(Select[StatsView]):
                 )
                 for acc in accounts
             ],
+            custom_id="stats_account",
         )
 
     async def callback(self, i: Interaction) -> None:

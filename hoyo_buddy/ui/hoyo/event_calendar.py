@@ -1,19 +1,23 @@
 from __future__ import annotations
 
+import copy
 import itertools
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TYPE_CHECKING, Any, ClassVar, TypeAlias
 
 import genshin
+import hb_data
 from seria.utils import create_bullet_list
 
 from hoyo_buddy import ui
 from hoyo_buddy.constants import BLOCK_COLORS
-from hoyo_buddy.db import draw_locale
+from hoyo_buddy.db import HoyoAccount, draw_locale, get_locale
 from hoyo_buddy.draw.main_funcs import draw_block_list_card
 from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.enums import Game
+from hoyo_buddy.exceptions import FeatureNotImplementedError
 from hoyo_buddy.l10n import LocaleStr, TimeRemainingStr, UnlocksInStr
 from hoyo_buddy.models import DrawInput, SingleBlock
+from hoyo_buddy.models.zzz_event import ZZZEventCalendar, ZZZGachaEventWeapon, ZZZWeaponGachaEvent
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -21,10 +25,8 @@ if TYPE_CHECKING:
     import discord
 
     from hoyo_buddy.bot import HoyoBuddy
-    from hoyo_buddy.db import HoyoAccount
     from hoyo_buddy.enums import Locale
-    from hoyo_buddy.models.zzz_event import ZZZEventCalendar
-    from hoyo_buddy.types import Interaction, User
+    from hoyo_buddy.types import Interaction
 
 
 EventItem: TypeAlias = genshin.models.Event | genshin.models.HSREvent | genshin.models.ZZZEvent
@@ -38,6 +40,9 @@ ZZZGachaEvent: TypeAlias = (
 )
 ZZZCalendarItem: TypeAlias = genshin.models.ZZZEvent | ZZZGachaEvent
 CalendarItem: TypeAlias = HSRCalendarItem | GICalendarItem | ZZZCalendarItem
+Calendar: TypeAlias = (
+    genshin.models.GenshinEventCalendar | genshin.models.HSREventCalendar | ZZZEventCalendar
+)
 
 
 def event_not_started(item: CalendarItem) -> bool:
@@ -122,19 +127,34 @@ def get_duration_str(banner_or_event: CalendarItem) -> str:
     return f"{start.strftime('%Y-%m-%d')} ~ {end.strftime('%Y-%m-%d')}"
 
 
-class EventCalendarView(ui.LayoutView):
+class EventCalendarState(ui.SessionState):
+    account_id: int
+    dark_mode: bool
+    selected: tuple[str, str] | None = None
+    """Custom ID of the selector and the value picked in it, None while the overview is shown."""
+
+
+class EventCalendarView(ui.SessionView[EventCalendarState]):
+    kind = "event_calendar"
+    state_model = EventCalendarState
+    stores_data = True
+
     def __init__(
         self,
-        calendar: genshin.models.GenshinEventCalendar
-        | genshin.models.HSREventCalendar
-        | ZZZEventCalendar,
+        calendar: Calendar,
         account: HoyoAccount,
         *,
         dark_mode: bool,
-        author: User,
+        author: discord.User | discord.Member,
         locale: Locale,
+        sid: str | None = None,
+        state: EventCalendarState | None = None,
     ) -> None:
-        super().__init__(author=author, locale=locale)
+        if state is None:
+            state = EventCalendarState(
+                author_id=author.id, account_id=account.id, dark_mode=dark_mode
+            )
+        super().__init__(state, sid=sid, author=author, locale=locale)
         self.calendar = calendar
         self.account = account
         self.dark_mode = dark_mode
@@ -160,6 +180,87 @@ class EventCalendarView(ui.LayoutView):
             self._rows.append([EventSelector(calendar.events)])
         if calendar.challenges:
             self._rows.append([ChallengeSelector(calendar.challenges)])
+
+    @classmethod
+    async def restore(
+        cls, sid: str, state: EventCalendarState, i: Interaction
+    ) -> EventCalendarView | None:
+        data = await cls.load_data(i, sid)
+        account = await HoyoAccount.get_or_none(id=state.account_id)
+        if data is None or account is None:
+            return None
+
+        view = cls(
+            await cls.parse_calendar(account.game, data),
+            account,
+            dark_mode=state.dark_mode,
+            author=i.user,
+            locale=await get_locale(i),
+            sid=sid,
+            state=state,
+        )
+        # Selectors build their embeds from the view, so they have to be in it first
+        view.render(view.embed)
+        if state.selected is not None:
+            custom_id, value = state.selected
+            selector: ItemSelector = view.get_item(custom_id)
+            selector.mark_selected(value)
+            view.render(selector.get_value_embed(value))
+        return view
+
+    @staticmethod
+    async def fetch_data(account: HoyoAccount) -> dict[str, Any]:
+        """Fetch the raw calendar data, see `parse_calendar`."""
+        client = account.client
+        if account.game is Game.GENSHIN:
+            return {"calendar": await client.get_genshin_event_calendar(account.uid, raw=True)}
+        if account.game is Game.STARRAIL:
+            return {"calendar": await client.get_starrail_event_calendar(raw=True)}
+        if account.game is Game.ZZZ:
+            return {
+                "events": await client.get_zzz_event_calendar(account.uid, raw=True),
+                "gacha": await client.get_zzz_gacha_calendar(account.uid, raw=True),
+            }
+        raise FeatureNotImplementedError(game=account.game)
+
+    @staticmethod
+    async def parse_calendar(game: Game, data: dict[str, Any]) -> Calendar:
+        # Validators edit nested dicts in place, and the raw data may still have to be saved
+        data = copy.deepcopy(data)
+        if game is Game.GENSHIN:
+            return genshin.models.GenshinEventCalendar(**data["calendar"])
+        if game is Game.STARRAIL:
+            return genshin.models.HSREventCalendar(**data["calendar"])
+
+        events = [genshin.models.ZZZEvent(**item) for item in data["events"]["activity_list"]]
+        gacha_calendar = genshin.models.ZZZGachaCalendar(**data["gacha"])
+
+        async with hb_data.ZZZClient() as d_client:
+            weapon_names = {weapon.id: weapon.name for weapon in d_client.get_weapons()}
+
+        weapon_banners: list[ZZZWeaponGachaEvent] = []
+        for banner in gacha_calendar.weapons:
+            banner_weapons: list[ZZZGachaEventWeapon] = []
+
+            for weapon in banner.weapons:
+                name = weapon_names.get(weapon.id, "???")
+                banner_weapons.append(
+                    ZZZGachaEventWeapon.model_construct(
+                        _fields_set=weapon.__pydantic_fields_set__, **weapon.model_dump(), name=name
+                    )
+                )
+
+            weapon_banners.append(
+                ZZZWeaponGachaEvent.model_construct(
+                    _fields_set=banner.__pydantic_fields_set__,
+                    **banner.model_dump(exclude={"weapons"}),
+                    weapons=banner_weapons,
+                )
+            )
+
+        return ZZZEventCalendar(
+            events=events, characters=gacha_calendar.characters, weapons=weapon_banners
+        )
 
     @property
     def embed(self) -> DefaultEmbed:
@@ -223,21 +324,38 @@ class EventCalendarView(ui.LayoutView):
         self.clear_items()
         self.add_item(ui.EmbedContainer(embed, *itertools.starmap(ui.ActionRow, self._rows)))
 
-    async def start(self, i: Interaction) -> None:
+    async def start(self, i: Interaction, data: dict[str, Any]) -> None:
+        await self.save_data(i, data)
         self.render(self.embed)
+        await self.save(i)
         await i.followup.send(view=self)
         self.message = await i.original_response()
 
 
 class ItemSelector(ui.Select[EventCalendarView]):
-    async def callback(self, _: Interaction) -> None:
+    action: ClassVar[str]
+
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(custom_id=self.action, **kwargs)
+
+    def mark_selected(self, value: str) -> None:
         for row in self.view._rows:
             for item in row:
                 item.reset_options_defaults()
-        self.update_options_defaults()
+        self.update_options_defaults(values=[value])
+        self.view.state.selected = (self.action, value)
+
+    def get_value_embed(self, value: str) -> DefaultEmbed:
+        """The embed shown after picking `value`."""
+        raise NotImplementedError
+
+    async def callback(self, _: Interaction) -> None:
+        self.mark_selected(self.values[0])
 
 
 class BannerSelector(ItemSelector):
+    action = "event_calendar_banner"
+
     def __init__(
         self,
         banners: Sequence[genshin.models.Banner]
@@ -293,6 +411,18 @@ class BannerSelector(ItemSelector):
             description=get_duration_str(banner),
         ).set_image(url="attachment://banner_items.webp")
 
+    def _get_banner(
+        self, banner_id: str
+    ) -> genshin.models.Banner | genshin.models.EventWarp | ZZZGachaEvent:
+        banner = next((b for b in self.banners if self.get_banner_id(b) == banner_id), None)
+        if banner is None:
+            msg = f"Banner with ID {banner_id} not found."
+            raise ValueError(msg)
+        return banner
+
+    def get_value_embed(self, value: str) -> DefaultEmbed:
+        return self.get_embed(self._get_banner(value))
+
     async def draw_banner_items(
         self,
         bot: HoyoBuddy,
@@ -328,18 +458,15 @@ class BannerSelector(ItemSelector):
         await super().callback(i)
         await self.set_loading_state(i)
 
-        banner_id = self.values[0]
-        banner = next((b for b in self.banners if self.get_banner_id(b) == banner_id), None)
-        if banner is None:
-            msg = f"Banner with ID {banner_id} not found."
-            raise ValueError(msg)
-
+        banner = self._get_banner(self.values[0])
         file_ = await self.draw_banner_items(i.client, banner)
         self.view.render(self.get_embed(banner))
         await self.unset_loading_state(i, attachments=[file_])
 
 
 class EventSelector(ItemSelector):
+    action = "event_calendar_event"
+
     def __init__(
         self,
         events: Sequence[genshin.models.Event]
@@ -411,7 +538,7 @@ class EventSelector(ItemSelector):
                 inline=False,
             )
 
-        if isinstance(event, genshin.models.ZZZEvent) or event.rewards:
+        if self._has_rewards(event):
             embed.add_field(
                 name=LocaleStr(key="reward_overview", mi18n_game=Game.GENSHIN),
                 value="",
@@ -419,27 +546,41 @@ class EventSelector(ItemSelector):
             )
         return embed
 
-    async def callback(self, i: Interaction) -> None:
-        await super().callback(i)
-        await self.set_loading_state(i)
+    @staticmethod
+    def _has_rewards(event: EventItem) -> bool:
+        return isinstance(event, genshin.models.ZZZEvent) or bool(event.rewards)
 
-        event_id = int(self.values[0])
+    def _get_event(self, value: str) -> EventItem:
+        event_id = int(value)
         event = next((e for e in self.events if e.id == event_id), None)
         if event is None:
             msg = f"Event with ID {event_id} not found."
             raise ValueError(msg)
+        return event
 
+    def get_value_embed(self, value: str) -> DefaultEmbed:
+        event = self._get_event(value)
         embed = self.get_embed(event)
-        if isinstance(event, genshin.models.ZZZEvent) or event.rewards:
+        return embed if self._has_rewards(event) else embed.set_image(url=None)
+
+    async def callback(self, i: Interaction) -> None:
+        await super().callback(i)
+        await self.set_loading_state(i)
+
+        event = self._get_event(self.values[0])
+        embed = self.get_value_embed(self.values[0])
+        if self._has_rewards(event):
             file_ = await self.view.draw_rewards_card(i.client, event)
             self.view.render(embed)
             await self.unset_loading_state(i, attachments=[file_])
         else:
-            self.view.render(embed.set_image(url=None))
+            self.view.render(embed)
             await self.unset_loading_state(i, attachments=[])
 
 
 class ChallengeSelector(ItemSelector):
+    action = "event_calendar_challenge"
+
     def __init__(
         self, challenges: Sequence[genshin.models.HSRChallenge] | Sequence[genshin.models.Event]
     ) -> None:
@@ -538,21 +679,28 @@ class ChallengeSelector(ItemSelector):
             )
         return embed
 
-    async def callback(self, i: Interaction) -> None:
-        await super().callback(i)
-        await self.set_loading_state(i)
-
-        id_ = self.values[0]
+    def _get_challenge(self, id_: str) -> ChallengeItem:
         challenge = next((c for c in self.challenges if self.get_option_value(c) == id_), None)
         if challenge is None:
             msg = f"Challenge with id {id_} not found."
             raise ValueError(msg)
+        return challenge
 
+    def get_value_embed(self, value: str) -> DefaultEmbed:
+        challenge = self._get_challenge(value)
         embed = self.get_embed(challenge)
+        return embed if challenge.rewards else embed.set_image(url=None)
+
+    async def callback(self, i: Interaction) -> None:
+        await super().callback(i)
+        await self.set_loading_state(i)
+
+        challenge = self._get_challenge(self.values[0])
+        embed = self.get_value_embed(self.values[0])
         if challenge.rewards:
             file_ = await self.view.draw_rewards_card(i.client, challenge)
             self.view.render(embed)
             await self.unset_loading_state(i, attachments=[file_])
         else:
-            self.view.render(embed.set_image(url=None))
+            self.view.render(embed)
             await self.unset_loading_state(i, attachments=[])

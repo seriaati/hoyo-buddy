@@ -694,14 +694,23 @@ class GenshinClient(ProxyGenshinClient):
 
         return [cls.convert_hsr_character(c, manual_avatar) for c in response.avatar_list]
 
-    async def get_zzz_agent_upgrade_guides(
+    async def get_raw_zzz_agent_upgrade_guides(
         self, ids: Sequence[int], uid: int | None = None
-    ) -> dict[int, genshin.models.ZZZAgentUpgradeGuide]:
-        """Fetch detailed build data for the given agents, batched 10 per request."""
+    ) -> list[Mapping[str, Any]]:
+        """Fetch raw detailed build data for the given agents, batched 10 per request."""
         batches = [ids[i : i + 10] for i in range(0, len(ids), 10)]
-        tasks = [self.get_zzz_agent_upgrade_guide(batch, uid=uid) for batch in batches]
-        results = await asyncio.gather(*tasks)
-        return {guide.avatar.id: guide for batch_result in results for guide in batch_result}
+        tasks = [self.get_zzz_agent_upgrade_guide(batch, uid=uid, raw=True) for batch in batches]
+        return list(await asyncio.gather(*tasks))
+
+    @staticmethod
+    def parse_zzz_agent_upgrade_guides(
+        data: Sequence[Mapping[str, Any]],
+    ) -> dict[int, genshin.models.ZZZAgentUpgradeGuide]:
+        """Parse `get_raw_zzz_agent_upgrade_guides` data by agent ID."""
+        guides = (
+            genshin.models.ZZZAgentUpgradeGuide(**item) for batch in data for item in batch["list"]
+        )
+        return {guide.avatar.id: guide for guide in guides}
 
     async def update_cookie_token(self) -> None:
         """Update the cookie token."""

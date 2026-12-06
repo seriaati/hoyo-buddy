@@ -5,11 +5,10 @@ from typing import TYPE_CHECKING
 
 import hb_data
 
-from hoyo_buddy.db.utils import draw_locale, get_locale
+from hoyo_buddy.db.utils import get_locale
 from hoyo_buddy.enums import Game
 from hoyo_buddy.hoyo.clients.ambr import AmbrAPIClient
 from hoyo_buddy.hoyo.clients.yatta import YattaAPIClient
-from hoyo_buddy.models import DrawInput
 from hoyo_buddy.ui.hoyo.characters import CharactersView
 
 if TYPE_CHECKING:
@@ -57,20 +56,12 @@ class CharactersCommand:
         elif game is Game.ZZZ:
             await self.run_zzz()
 
-        draw_input = DrawInput(
-            dark_mode=settings.dark_mode,
-            locale=draw_locale(locale, account),
-            session=i.client.session,
-            filename="characters.webp",
-            executor=i.client.executor,
-            loop=i.client.loop,
-        )
         view = CharactersView(
             account,
             self.element_char_counts,
             self.path_char_counts,
             author=i.user,
             locale=locale,
-            draw_input=draw_input,
+            draw_input=CharactersView.make_draw_input(i, account, settings, locale),
         )
         await view.start(i)

@@ -3,12 +3,14 @@ from __future__ import annotations
 import asyncio
 import io
 import itertools
+from collections import defaultdict
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final, TypeAlias
+from typing import TYPE_CHECKING, Any, Final, TypeAlias
 
 import enka
 import genshin
 import hb_data
+import pydantic
 from discord import ButtonStyle, File
 from genshin.models import FullBattlesuit as HonkaiCharacter
 from genshin.models import GenshinDetailCharacter as GICharacter
@@ -27,7 +29,7 @@ from hoyo_buddy.constants import (
     YATTA_PATH_TO_GPY_PATH,
     contains_traveler_id,
 )
-from hoyo_buddy.db import get_dyk
+from hoyo_buddy.db import HoyoAccount, Settings, draw_locale, get_dyk, get_locale
 from hoyo_buddy.db.models.json_file import JSONFile
 from hoyo_buddy.draw.main_funcs import (
     draw_gi_characters_card,
@@ -50,9 +52,15 @@ from hoyo_buddy.emojis import (
 from hoyo_buddy.enums import Game, GenshinElement, HSRElement, HSRPath, Locale, ZZZElement
 from hoyo_buddy.exceptions import FeatureNotImplementedError, NoCharsFoundError
 from hoyo_buddy.hoyo.clients.ambr import AmbrAPIClient
+from hoyo_buddy.hoyo.clients.gpy import GenshinClient
 from hoyo_buddy.hoyo.clients.yatta import YattaAPIClient
 from hoyo_buddy.l10n import EnumStr, LocaleStr
-from hoyo_buddy.models import UnownedGICharacter, UnownedHSRCharacter, UnownedZZZCharacter
+from hoyo_buddy.models import (
+    DrawInput,
+    UnownedGICharacter,
+    UnownedHSRCharacter,
+    UnownedZZZCharacter,
+)
 from hoyo_buddy.ui import (
     Button,
     Label,
@@ -60,6 +68,7 @@ from hoyo_buddy.ui import (
     Modal,
     Page,
     PaginatorSelect,
+    PaginatorState,
     Select,
     SelectOption,
     TextInput,
@@ -69,14 +78,11 @@ from hoyo_buddy.ui import (
 from hoyo_buddy.utils import get_now
 
 if TYPE_CHECKING:
-    from collections import defaultdict
     from collections.abc import Iterable, Sequence
 
     from discord import Member, User
     from genshin.models import ZZZBaseBangboo
 
-    from hoyo_buddy.db import HoyoAccount
-    from hoyo_buddy.models import DrawInput
     from hoyo_buddy.types import Interaction
 
 
@@ -129,8 +135,49 @@ Character: TypeAlias = (
 )
 Sorter: TypeAlias = GISorter | HSRSorter | ZZZSorter | HonkaiSorter
 
+SORTERS: Final[dict[Game, type[Sorter]]] = {
+    Game.GENSHIN: GISorter,
+    Game.STARRAIL: HSRSorter,
+    Game.ZZZ: ZZZSorter,
+    Game.HONKAI: HonkaiSorter,
+}
+ELEMENT_TYPES: Final[dict[Game, type[GenshinElement | HSRElement | ZZZElement]]] = {
+    Game.GENSHIN: GenshinElement,
+    Game.STARRAIL: HSRElement,
+    Game.ZZZ: ZZZElement,
+}
 
-class CharactersView(LayoutPaginatorView):
+
+class CharacterFilters(pydantic.BaseModel):
+    filter: GIFilter = GIFilter.NONE
+    element_filters: list[str] = pydantic.Field(default_factory=list)
+    path_filters: list[HSRPath] = pydantic.Field(default_factory=list)
+    weapon_type_filters: list[int] = pydantic.Field(default_factory=list)
+    speciality_filters: list[ZZZSpecialty] = pydantic.Field(default_factory=list)
+    faction_filters: list[str] = pydantic.Field(default_factory=list)
+    sorter: str = "level"
+    rarities: list[str] = pydantic.Field(default_factory=list)
+    show_owned_only: bool = True
+    show_max_level_only: bool = False
+    show_bangboos: bool = False
+    characters_per_page: int = 32
+
+
+class CharactersState(PaginatorState):
+    account_id: int
+    filters: CharacterFilters = pydantic.Field(default_factory=CharacterFilters)
+    """The filters the controls show, applied when the user goes back from a filter panel."""
+    applied_filters: CharacterFilters = pydantic.Field(default_factory=CharacterFilters)
+    """The filters the shown characters were picked with, the last ones that matched any."""
+    filter_panel: int | None = None
+    dyk: str = ""
+
+
+class CharactersView(LayoutPaginatorView[CharactersState]):
+    kind = "characters"
+    state_model = CharactersState
+    stores_data = True
+
     def __init__(
         self,
         account: HoyoAccount,
@@ -138,15 +185,20 @@ class CharactersView(LayoutPaginatorView):
         path_char_counts: defaultdict[str, int],
         *,
         draw_input: DrawInput,
-        author: User | Member | None,
+        author: User | Member,
         locale: Locale,
+        sid: str | None = None,
+        state: CharactersState | None = None,
+        raw_data: dict[str, Any] | None = None,
     ) -> None:
-        super().__init__([], set_loading_state=True, author=author, locale=locale)
+        if state is None:
+            state = CharactersState(author_id=author.id, account_id=account.id)
+        super().__init__([], state, sid=sid, set_loading_state=True, author=author, locale=locale)
         self.draw_input = draw_input
+        self.raw_data: dict[str, Any] = raw_data or {}
 
         self.account = account
         self.game = account.game
-        self.dyk = ""
 
         self.element_char_counts = element_char_counts
         self.path_char_counts = path_char_counts
@@ -158,34 +210,247 @@ class CharactersView(LayoutPaginatorView):
         self.honkai_characters: list[HonkaiCharacter] = []
         self.zzz_bangboos: Sequence[ZZZBaseBangboo] | None = None
 
-        self.filter: GIFilter = GIFilter.NONE
-        self.element_filters: list[GenshinElement | HSRElement | ZZZElement] = []
-        self.path_filters: list[HSRPath] = []
-        self.weapon_type_filters: list[int] = []
-
-        self.speciality_filters: list[ZZZSpecialty] = []
-        self.faction_filters: list[str] = []
-
-        self.sorter: Sorter = None  # pyright: ignore[reportAttributeAccessIssue]
-        if self.game is Game.GENSHIN:
-            self.sorter = GISorter.LEVEL
-        elif self.game is Game.STARRAIL:
-            self.sorter = HSRSorter.LEVEL
-        elif self.game is Game.ZZZ:
-            self.sorter = ZZZSorter.LEVEL
-        elif self.game is Game.HONKAI:
-            self.sorter = HonkaiSorter.LEVEL
-
         self.available_rarities: set[str] = set()
-        self.rarities: list[str] = []
-
-        self.show_owned_only = True
-        self.show_max_level_only = False
-        self.show_bangboos = False
-        self.characters_per_page = 32
 
         self._page_files: dict[int, bytes] = {}
         self._characters: Sequence[Character | ZZZBaseBangboo] = []
+        self._filter_panels: dict[int, Sequence[Button | Select]] = {}
+
+    @property
+    def filters(self) -> CharacterFilters:
+        return self.state.filters
+
+    @property
+    def element_filters(self) -> list[GenshinElement | HSRElement | ZZZElement]:
+        element_type = ELEMENT_TYPES.get(self.game)
+        if element_type is None:
+            return []
+        return [element_type(value) for value in self.filters.element_filters]
+
+    @element_filters.setter
+    def element_filters(self, value: list[GenshinElement | HSRElement | ZZZElement]) -> None:
+        self.filters.element_filters = [element.value for element in value]
+
+    @property
+    def sorter(self) -> Sorter:
+        return SORTERS[self.game](self.filters.sorter)
+
+    @sorter.setter
+    def sorter(self, value: Sorter) -> None:
+        self.filters.sorter = value.value
+
+    @staticmethod
+    def make_draw_input(
+        i: Interaction, account: HoyoAccount, settings: Settings, locale: Locale
+    ) -> DrawInput:
+        return DrawInput(
+            dark_mode=settings.dark_mode,
+            locale=draw_locale(locale, account),
+            session=i.client.session,
+            filename="characters.webp",
+            executor=i.client.executor,
+            loop=i.client.loop,
+        )
+
+    @classmethod
+    async def restore(
+        cls, sid: str, state: CharactersState, i: Interaction
+    ) -> CharactersView | None:
+        raw_data = await cls.load_data(i, sid)
+        account = await HoyoAccount.get_or_none(id=state.account_id)
+        if raw_data is None or account is None:
+            return None
+        await HoyoAccount.load_show_uid(account)
+
+        locale = await get_locale(i)
+        settings = await Settings.get(user_id=i.user.id)
+        view = cls(
+            account,
+            defaultdict(int, raw_data["element_char_counts"]),
+            defaultdict(int, raw_data["path_char_counts"]),
+            draw_input=cls.make_draw_input(i, account, settings, locale),
+            author=i.user,
+            locale=locale,
+            sid=sid,
+            state=state,
+            raw_data=raw_data,
+        )
+        view._load_data()
+        await view._restore_ui()
+        return view
+
+    async def _restore_ui(self) -> None:
+        # The shown characters come from the applied filters, the controls from the pending ones
+        pending = self.state.filters
+        self.state.filters = self.state.applied_filters
+        try:
+            if not self.filters.show_owned_only:
+                await self._apply_owned_only()
+            self._build_pages()
+        finally:
+            self.state.filters = pending
+
+        self._add_items()
+        if self.state.filter_panel is not None:
+            self.open_filter_panel(self.state.filter_panel)
+        self._update_button_states()
+        self.render(self.pages[self.current_page])
+
+    async def _fetch_raw_data(self) -> dict[str, Any]:
+        client = self.account.client
+        client.set_lang(self.locale)
+        raw: dict[str, Any] = {"characters": None, "zzz_guides": None, "bangboos": None}
+
+        if self.game is Game.GENSHIN:
+            raw["characters"] = await client.get_genshin_detailed_characters(
+                self.account.uid, raw=True
+            )
+        elif self.game is Game.STARRAIL:
+            raw["characters"] = await client.get_starrail_characters(self.account.uid, raw=True)
+        elif self.game is Game.ZZZ:
+            raw["characters"] = await client.get_zzz_agents(raw=True)
+            agent_ids = [agent["id"] for agent in raw["characters"]["avatar_list"]]
+            try:
+                raw["zzz_guides"] = await client.get_raw_zzz_agent_upgrade_guides(agent_ids)
+            except Exception:
+                logger.warning("Failed to fetch ZZZ agent upgrade guides for {}", self.account.uid)
+        elif self.game is Game.HONKAI:
+            raw["characters"] = await client.get_honkai_battlesuits(self.account.uid, raw=True)
+
+        return raw
+
+    def _load_data(self) -> None:
+        characters = self.raw_data["characters"]
+        if self.game is Game.GENSHIN:
+            self.gi_characters = list(
+                genshin.models.GenshinDetailCharacters(**characters).characters
+            )
+        elif self.game is Game.STARRAIL:
+            response = genshin.models.StarRailDetailCharacterResponse(**characters)
+            self.hsr_characters = list(response.avatar_list)
+        elif self.game is Game.ZZZ:
+            self.zzz_characters = [ZZZCharacter(**agent) for agent in characters["avatar_list"]]
+            if self.raw_data["zzz_guides"] is not None:
+                self.zzz_agent_guides = GenshinClient.parse_zzz_agent_upgrade_guides(
+                    self.raw_data["zzz_guides"]
+                )
+        elif self.game is Game.HONKAI:
+            self.honkai_characters = [
+                HonkaiCharacter(**item["character"]) for item in characters["characters"]
+            ]
+
+        if self.raw_data["bangboos"] is not None:
+            self.zzz_bangboos = [
+                genshin.models.ZZZBaseBangboo(**bangboo)
+                for bangboo in self.raw_data["bangboos"]["list"]
+            ]
+
+        self.available_rarities = {
+            str(c.rarity)
+            for c in self.gi_characters
+            + self.hsr_characters
+            + self.zzz_characters
+            + self.honkai_characters
+        }
+
+    async def _apply_owned_only(self) -> None:
+        """Remove or add the characters the user doesn't own, per the owned only filter."""
+        if self.filters.show_owned_only:
+            if self.game is Game.GENSHIN:
+                self.gi_characters = [
+                    c for c in self.gi_characters if not isinstance(c, UnownedGICharacter)
+                ]
+            elif self.game is Game.STARRAIL:
+                self.hsr_characters = [
+                    c for c in self.hsr_characters if not isinstance(c, UnownedHSRCharacter)
+                ]
+            elif self.game is Game.ZZZ:
+                self.zzz_characters = [
+                    c for c in self.zzz_characters if not isinstance(c, UnownedZZZCharacter)
+                ]
+
+        elif self.game is Game.GENSHIN:
+            await self._add_unowned_gi_characters()
+        elif self.game is Game.STARRAIL:
+            await self._add_unowned_hsr_characters()
+        elif self.game is Game.ZZZ:
+            await self._add_unowned_zzz_characters()
+
+    async def _add_unowned_gi_characters(self) -> None:
+        current_chara_ids = {str(c.id) for c in self.gi_characters if isinstance(c, GICharacter)}
+
+        async with AmbrAPIClient() as client:
+            ambr_charas = await client.fetch_characters()
+
+        for chara in ambr_charas:
+            if (
+                chara.beta
+                or contains_traveler_id(chara.id)
+                or chara.id in current_chara_ids
+                or (chara.release is not None and chara.release.replace(tzinfo=UTC_8) > get_now())
+            ):
+                continue
+
+            self.gi_characters.append(
+                UnownedGICharacter(
+                    id=chara.id,
+                    rarity=chara.rarity,
+                    element=chara.element.name,
+                    weapon_type=AMBR_WEAPON_TYPES[chara.weapon_type],
+                )
+            )
+
+    async def _add_unowned_hsr_characters(self) -> None:
+        current_chara_ids = {c.id for c in self.hsr_characters if isinstance(c, HSRCharacter)}
+
+        async with YattaAPIClient() as client:
+            yatta_charas = await client.fetch_characters()
+
+        for chara in yatta_charas:
+            if (
+                chara.beta
+                or chara.id in TRAILBLAZER_IDS
+                or chara.id in current_chara_ids
+                or (
+                    chara.release_at is not None
+                    and chara.release_at.replace(tzinfo=UTC_8) > get_now()
+                )
+            ):
+                continue
+
+            self.hsr_characters.append(
+                UnownedHSRCharacter(
+                    id=chara.id,
+                    rarity=chara.rarity,
+                    element=chara.types.combat_type.name,
+                    path=YATTA_PATH_TO_GPY_PATH[chara.types.path_type],
+                )
+            )
+
+    async def _add_unowned_zzz_characters(self) -> None:
+        current_chara_ids = {c.id for c in self.zzz_characters if isinstance(c, ZZZCharacter)}
+
+        async with hb_data.ZZZClient() as client:
+            zzz_charas = client.get_characters()
+
+            for chara in zzz_charas:
+                if chara.id in current_chara_ids:
+                    continue
+
+                self.zzz_characters.append(
+                    UnownedZZZCharacter(
+                        id=chara.id,
+                        rarity=chara.rarity_str,
+                        element=genshin.models.ZZZElementType(chara.element.value),
+                        specialty=genshin.models.ZZZSpecialty(chara.specialty.value),
+                        faction_name=chara.faction_name,
+                        banner_icon=f"https://act-webstatic.hoyoverse.com/game_record/zzz/role_vertical_painting/role_vertical_painting_{chara.id}.png",
+                    )
+                )
+
+    def open_filter_panel(self, number: int) -> None:
+        self.rows = [*([item] for item in self._filter_panels[number]), [FilterBackButton()]]
+        self.state.filter_panel = number
 
     async def _get_gi_pc_icons(self) -> dict[str, str]:
         pc_icons: dict[str, str] = await JSONFile.read("pc_icons.json")
@@ -212,12 +477,12 @@ class CharactersView(LayoutPaginatorView):
     def _apply_gi_filter(
         self, characters: Sequence[GICharacter | UnownedGICharacter]
     ) -> Sequence[GICharacter | UnownedGICharacter]:
-        if self.filter is GIFilter.MAX_FRIENDSHIP:
+        if self.filters.filter is GIFilter.MAX_FRIENDSHIP:
             return [
                 c for c in characters if isinstance(c, UnownedGICharacter) or c.friendship == 10
             ]
 
-        if GIFilter.NOT_MAX_FRIENDSHIP is self.filter:
+        if GIFilter.NOT_MAX_FRIENDSHIP is self.filters.filter:
             return [
                 c for c in characters if isinstance(c, UnownedGICharacter) or c.friendship != 10
             ]
@@ -248,36 +513,38 @@ class CharactersView(LayoutPaginatorView):
     def _apply_weapon_type_filters(
         self, characters: Sequence[GICharacter | UnownedGICharacter]
     ) -> Sequence[GICharacter | UnownedGICharacter]:
-        if not self.weapon_type_filters:
+        if not self.filters.weapon_type_filters:
             return characters
 
-        return [c for c in characters if int(c.weapon_type) in self.weapon_type_filters]
+        return [c for c in characters if int(c.weapon_type) in self.filters.weapon_type_filters]
 
     def _apply_path_filters(
         self, characters: Sequence[HSRCharacter | UnownedHSRCharacter]
     ) -> Sequence[HSRCharacter | UnownedHSRCharacter]:
-        if not self.path_filters:
+        if not self.filters.path_filters:
             return characters
 
-        paths = [path_filter.value.lower() for path_filter in self.path_filters]
+        paths = [path_filter.value.lower() for path_filter in self.filters.path_filters]
         return [c for c in characters if c.path.name.lower() in paths]
 
     def _apply_speciality_filters(
         self, characters: Sequence[ZZZCharacter | UnownedZZZCharacter]
     ) -> Sequence[ZZZCharacter | UnownedZZZCharacter]:
-        if not self.speciality_filters:
+        if not self.filters.speciality_filters:
             return characters
 
-        specialities = [speciality_filter.value for speciality_filter in self.speciality_filters]
+        specialities = [
+            speciality_filter.value for speciality_filter in self.filters.speciality_filters
+        ]
         return [c for c in characters if c.specialty.value in specialities]
 
     def _apply_faction_filters(
         self, characters: Sequence[ZZZCharacter | UnownedZZZCharacter]
     ) -> Sequence[ZZZCharacter | UnownedZZZCharacter]:
-        if not self.faction_filters:
+        if not self.filters.faction_filters:
             return characters
 
-        return [c for c in characters if c.faction_name in self.faction_filters]
+        return [c for c in characters if c.faction_name in self.filters.faction_filters]
 
     def _apply_gi_sorter(
         self, characters: Sequence[GICharacter | UnownedGICharacter]
@@ -363,7 +630,7 @@ class CharactersView(LayoutPaginatorView):
         else:
             raise FeatureNotImplementedError(platform=self.account.platform, game=self.game)
 
-        if self.show_max_level_only:
+        if self.filters.show_max_level_only:
             max_level = CHARACTER_MAX_LEVEL.get(self.game)
             if max_level is None:
                 msg = f"Max level not found for game {self.game}"
@@ -371,7 +638,7 @@ class CharactersView(LayoutPaginatorView):
 
             characters = [c for c in characters if c.level == max_level]
 
-        characters = [c for c in characters if str(c.rarity) in self.rarities]
+        characters = [c for c in characters if str(c.rarity) in self.filters.rarities]
 
         # sort by rarity descending after filtering
         characters = sorted(characters, key=lambda c: c.rarity, reverse=True)
@@ -382,7 +649,7 @@ class CharactersView(LayoutPaginatorView):
         return characters
 
     async def _draw_card(self, characters: Sequence[Character | ZZZBaseBangboo]) -> File:
-        if self.show_bangboos:
+        if self.filters.show_bangboos:
             file_ = await draw_zzz_bangboos_card(
                 self.draw_input,
                 characters,  # pyright: ignore [reportArgumentType]
@@ -433,7 +700,7 @@ class CharactersView(LayoutPaginatorView):
         if self.game is Game.HONKAI:
             return embed
 
-        if self.filter in {GIFilter.MAX_FRIENDSHIP, GIFilter.NOT_MAX_FRIENDSHIP}:
+        if self.filters.filter in {GIFilter.MAX_FRIENDSHIP, GIFilter.NOT_MAX_FRIENDSHIP}:
             total_chars = (
                 sum(
                     1
@@ -443,7 +710,7 @@ class CharactersView(LayoutPaginatorView):
                 if self.element_filters
                 else len(self.gi_characters)
             )
-            if self.filter is GIFilter.MAX_FRIENDSHIP:
+            if self.filters.filter is GIFilter.MAX_FRIENDSHIP:
                 embed.add_field(
                     name=LocaleStr(
                         key="characters.embed.element_max_friendship",
@@ -466,7 +733,7 @@ class CharactersView(LayoutPaginatorView):
                     inline=False,
                 )
 
-        if self.element_filters and self.filter is GIFilter.NONE:
+        if self.element_filters and self.filters.filter is GIFilter.NONE:
             total_chars = sum(
                 self.element_char_counts[element.value.lower()] for element in self.element_filters
             )
@@ -479,31 +746,32 @@ class CharactersView(LayoutPaginatorView):
                 inline=False,
             )
 
-        if self.path_filters and self.filter is GIFilter.NONE:
+        if self.filters.path_filters and self.filters.filter is GIFilter.NONE:
             total_chars = sum(
-                self.path_char_counts.get(path.name.lower(), 0) for path in self.path_filters
+                self.path_char_counts.get(path.name.lower(), 0)
+                for path in self.filters.path_filters
             )
             embed.add_field(
                 name=LocaleStr(
                     key="characters.embed.filter_text",
-                    filter=[EnumStr(path) for path in self.path_filters],
+                    filter=[EnumStr(path) for path in self.filters.path_filters],
                 ),
                 value=f"{char_num}/{total_chars}",
                 inline=False,
             )
 
         if (
-            self.filter is GIFilter.NONE
+            self.filters.filter is GIFilter.NONE
             and not self.element_filters
-            and not self.path_filters
-            and not self.speciality_filters
-            and not self.faction_filters
+            and not self.filters.path_filters
+            and not self.filters.speciality_filters
+            and not self.filters.faction_filters
         ):
             total_chars = sum(self.element_char_counts.values())
             embed.add_field(
                 name=LocaleStr(
                     key="characters_embed_max_level_characters"
-                    if self.show_max_level_only
+                    if self.filters.show_max_level_only
                     else "characters.embed.owned_characters"
                 ),
                 value=f"{char_num}/{total_chars}",
@@ -533,7 +801,7 @@ class CharactersView(LayoutPaginatorView):
         return embed
 
     def _add_items(self) -> None:
-        if self.show_bangboos:
+        if self.filters.show_bangboos:
             self.rows = [
                 [CharactersPerPageButton(), BangbooViewButton(show_bangboos=True)],
                 [ToggleUIButton()],
@@ -541,7 +809,7 @@ class CharactersView(LayoutPaginatorView):
             return
 
         items: list[Select | Button] = [
-            RarityFilterSelector(self.available_rarities, self.rarities)
+            RarityFilterSelector(self.available_rarities, self.filters.rarities)
         ]
 
         if self.game is Game.GENSHIN:
@@ -556,7 +824,7 @@ class CharactersView(LayoutPaginatorView):
             )
             items.extend(
                 [
-                    GIFilterSelector(self.filter),
+                    GIFilterSelector(self.filters.filter),
                     ElementFilterSelector(GenshinElement, self.element_filters),
                     WeaponTypeFilter(options),
                 ]
@@ -565,25 +833,25 @@ class CharactersView(LayoutPaginatorView):
             items.extend(
                 [
                     ElementFilterSelector(HSRElement, self.element_filters),
-                    PathFilterSelector(self.path_filters),
+                    PathFilterSelector(self.filters.path_filters),
                 ]
             )
         elif self.game is Game.ZZZ:
             items.extend(
                 [
                     ElementFilterSelector(ZZZElement, self.element_filters),
-                    SpecialtyFilterSelector(self.zzz_characters, self.speciality_filters),
-                    FactionFilterSelector(self.zzz_characters, self.faction_filters),
+                    SpecialtyFilterSelector(self.zzz_characters, self.filters.speciality_filters),
+                    FactionFilterSelector(self.zzz_characters, self.filters.faction_filters),
                 ]
             )
 
-        chunked_items = itertools.batched(items, 4)
-        filter_buttons = list(itertools.starmap(FilterButton, enumerate(chunked_items, 1)))
+        self._filter_panels = dict(enumerate(itertools.batched(items, 4), 1))
+        filter_buttons = [FilterButton(number) for number in self._filter_panels]
 
         toggles: list[Button | Select] = []
         if self.game in {Game.GENSHIN, Game.STARRAIL, Game.ZZZ}:
-            toggles.append(ShowOwnedOnly(current_toggle=self.show_owned_only))
-        toggles.append(ShowMaxLevelOnly(current_toggle=self.show_max_level_only))
+            toggles.append(ShowOwnedOnly(current_toggle=self.filters.show_owned_only))
+        toggles.append(ShowMaxLevelOnly(current_toggle=self.filters.show_max_level_only))
 
         first_row: list[Button | Select] = [*filter_buttons, CharactersPerPageButton()]
         if self.game is Game.ZZZ:
@@ -599,15 +867,15 @@ class CharactersView(LayoutPaginatorView):
     def _set_pages(
         self, characters: Sequence[Character | ZZZBaseBangboo], *, embed: DefaultEmbed
     ) -> None:
-        page_num = len(list(itertools.batched(characters, self.characters_per_page)))
-        self.pages = [Page(content=self.dyk, embed=embed) for _ in range(page_num)]
+        page_num = len(list(itertools.batched(characters, self.filters.characters_per_page)))
+        self.pages = [Page(content=self.state.dyk, embed=embed) for _ in range(page_num)]
 
     async def _create_file(self) -> File:
         cached = self._page_files.get(self._current_page)
         if cached is not None:
             return File(io.BytesIO(cached), filename=self.draw_input.filename)
 
-        chunked_chars = list(itertools.batched(self._characters, self.characters_per_page))
+        chunked_chars = list(itertools.batched(self._characters, self.filters.characters_per_page))
         chars = chunked_chars[self._current_page]
         file_ = await self._draw_card(chars)
 
@@ -616,15 +884,11 @@ class CharactersView(LayoutPaginatorView):
         return File(io.BytesIO(data), filename=self.draw_input.filename)
 
     async def start(self, i: Interaction) -> None:
-        self.dyk = await get_dyk(i)
-        client = self.account.client
-        client.set_lang(self.locale)
+        self.state.dyk = await get_dyk(i)
+        self.raw_data = await self._fetch_raw_data()
+        self._load_data()
 
         if self.game is Game.GENSHIN:
-            self.gi_characters = list(
-                (await client.get_genshin_detailed_characters(self.account.uid)).characters
-            )
-
             # Find traveler element and add 1 to the element char count
             for character in self.gi_characters:
                 if (
@@ -636,10 +900,6 @@ class CharactersView(LayoutPaginatorView):
                     break
 
         elif self.game is Game.STARRAIL:
-            self.hsr_characters = list(
-                (await client.get_starrail_characters(self.account.uid)).avatar_list
-            )
-
             # Find traiblazer element and path and add 1 to the count
             for character in self.hsr_characters:
                 if character.id in TRAILBLAZER_IDS:
@@ -647,32 +907,14 @@ class CharactersView(LayoutPaginatorView):
                     self.path_char_counts[character.path.name.lower()] += 1
                     break
 
-        elif self.game is Game.ZZZ:
-            agents = await client.get_zzz_agents()
-            self.zzz_characters = agents  # pyright: ignore[reportAttributeAccessIssue]
-            try:
-                self.zzz_agent_guides = await client.get_zzz_agent_upgrade_guides(
-                    [agent.id for agent in agents]
-                )
-            except Exception:
-                logger.warning("Failed to fetch ZZZ agent upgrade guides for {}", self.account.uid)
-
-        elif self.game is Game.HONKAI:
-            self.honkai_characters = list(await client.get_honkai_battlesuits(self.account.uid))
-
-        self.available_rarities = {
-            str(c.rarity)
-            for c in self.gi_characters
-            + self.hsr_characters
-            + self.zzz_characters
-            + self.honkai_characters
-        }
-        self.rarities = list(self.available_rarities.copy())
+        self.raw_data["element_char_counts"] = dict(self.element_char_counts)
+        self.raw_data["path_char_counts"] = dict(self.path_char_counts)
+        self.filters.rarities = list(self.available_rarities.copy())
+        await self.save_data(i, self.raw_data)
         await self.update(i)
 
-    async def update(self, i: Interaction) -> None:
-        self._page_files.clear()
-        if self.show_bangboos and self.zzz_bangboos is not None:
+    def _build_pages(self) -> None:
+        if self.filters.show_bangboos and self.zzz_bangboos is not None:
             if not self.zzz_bangboos:
                 raise NoCharsFoundError
 
@@ -685,6 +927,12 @@ class CharactersView(LayoutPaginatorView):
                 len([c for c in characters if not isinstance(c, UnownedCharacter)])
             )
         self._set_pages(self._characters, embed=embed)
+
+    async def update(self, i: Interaction) -> None:
+        self._page_files.clear()
+        self._build_pages()
+        self.state.applied_filters = self.filters.model_copy(deep=True)
+        self.state.filter_panel = None
         self._add_items()
         self.current_page = 0
         await super().start(i)
@@ -711,12 +959,13 @@ class GIFilterSelector(Select[CharactersView]):
         ]
         super().__init__(
             placeholder=LocaleStr(key="characters.filter.placeholder"),
+            custom_id="characters_gi_filter",
             options=options,
             min_values=0,
         )
 
     async def callback(self, i: Interaction) -> None:
-        self.view.filter = GIFilter(self.values[0]) if self.values else GIFilter.NONE
+        self.view.filters.filter = GIFilter(self.values[0]) if self.values else GIFilter.NONE
         await i.response.defer()
 
 
@@ -744,22 +993,18 @@ class ElementFilterSelector(Select[CharactersView]):
         ]
         super().__init__(
             placeholder=LocaleStr(key="characters.filter.element.placeholder"),
+            custom_id="characters_element_filter",
             options=options,
             max_values=len(options),
             min_values=0,
         )
 
     async def callback(self, i: Interaction) -> None:
-        element_types: dict[Game, type[GenshinElement | HSRElement | ZZZElement]] = {
-            Game.GENSHIN: GenshinElement,
-            Game.STARRAIL: HSRElement,
-            Game.ZZZ: ZZZElement,
-        }
-        if self.view.game not in element_types:
+        if self.view.game not in ELEMENT_TYPES:
             msg = f"Element type not found for game {self.view.game}"
             raise KeyError(msg)
 
-        element_type = element_types[self.view.game]
+        element_type = ELEMENT_TYPES[self.view.game]
         self.view.element_filters = [element_type(value) for value in self.values]
         await i.response.defer()
 
@@ -777,13 +1022,14 @@ class PathFilterSelector(Select[CharactersView]):
         ]
         super().__init__(
             placeholder=LocaleStr(key="characters.filter.path.placeholder"),
+            custom_id="characters_path_filter",
             options=options,
             max_values=len(options),
             min_values=0,
         )
 
     async def callback(self, i: Interaction) -> None:
-        self.view.path_filters = [HSRPath(value) for value in self.values]
+        self.view.filters.path_filters = [HSRPath(value) for value in self.values]
         await i.response.defer()
 
 
@@ -811,13 +1057,14 @@ class SpecialtyFilterSelector(Select[CharactersView]):
         ]
         super().__init__(
             placeholder=LocaleStr(key="characters.filter.specialty.placeholder"),
+            custom_id="characters_specialty_filter",
             options=options,
             max_values=len(options),
             min_values=0,
         )
 
     async def callback(self, i: Interaction) -> None:
-        self.view.speciality_filters = [ZZZSpecialty(int(value)) for value in self.values]
+        self.view.filters.speciality_filters = [ZZZSpecialty(int(value)) for value in self.values]
         await i.response.defer()
 
 
@@ -835,13 +1082,14 @@ class FactionFilterSelector(PaginatorSelect[CharactersView]):
         super().__init__(
             options,
             placeholder=LocaleStr(key="characters.filter.faction.placeholder"),
+            custom_id="characters_faction_filter",
             max_values=len(options),
             min_values=0,
         )
 
     async def callback(self, i: Interaction) -> None:
         changed = self.update_page()
-        self.view.faction_filters = self.selected_values
+        self.view.filters.faction_filters = self.selected_values
 
         if changed:
             await i.response.edit_message(view=self.view)
@@ -852,21 +1100,16 @@ class FactionFilterSelector(PaginatorSelect[CharactersView]):
 
 class SorterSelector(Select[CharactersView]):
     def __init__(self, current: Sorter, game: Game) -> None:
-        sorters: dict[Game, type[Sorter]] = {
-            Game.GENSHIN: GISorter,
-            Game.STARRAIL: HSRSorter,
-            Game.ZZZ: ZZZSorter,
-            Game.HONKAI: HonkaiSorter,
-        }
-        if game not in sorters:
+        if game not in SORTERS:
             msg = f"Sorter not found for game {game}"
             raise KeyError(msg)
 
         self._game = game
-        self._sorter = sorters[game]
+        self._sorter = SORTERS[game]
 
         super().__init__(
             placeholder=LocaleStr(key="characters.sorter.placeholder"),
+            custom_id="characters_sorter",
             options=[
                 SelectOption(
                     label=LocaleStr(key=f"characters.sorter.{sorter.value}"),
@@ -888,109 +1131,15 @@ class ShowOwnedOnly(ToggleButton[CharactersView]):
         super().__init__(
             current_toggle=current_toggle,
             toggle_label=LocaleStr(key="characters.show_owned_only"),
+            custom_id="characters_owned_only",
             row=2,
         )
 
     async def callback(self, i: Interaction) -> None:
         await super().callback(i, edit=False)
         await self.set_loading_state(i)
-        self.view.show_owned_only = toggle = self.current_toggle
-
-        if toggle:
-            if self.view.game is Game.GENSHIN:
-                self.view.gi_characters = [
-                    c for c in self.view.gi_characters if not isinstance(c, UnownedGICharacter)
-                ]
-            elif self.view.game is Game.STARRAIL:
-                self.view.hsr_characters = [
-                    c for c in self.view.hsr_characters if not isinstance(c, UnownedHSRCharacter)
-                ]
-            elif self.view.game is Game.ZZZ:
-                self.view.zzz_characters = [
-                    c for c in self.view.zzz_characters if not isinstance(c, UnownedZZZCharacter)
-                ]
-
-        elif self.view.game is Game.GENSHIN:
-            current_chara_ids = {
-                str(c.id) for c in self.view.gi_characters if isinstance(c, GICharacter)
-            }
-
-            async with AmbrAPIClient() as client:
-                ambr_charas = await client.fetch_characters()
-
-            for chara in ambr_charas:
-                if (
-                    chara.beta
-                    or contains_traveler_id(chara.id)
-                    or chara.id in current_chara_ids
-                    or (
-                        chara.release is not None
-                        and chara.release.replace(tzinfo=UTC_8) > get_now()
-                    )
-                ):
-                    continue
-
-                self.view.gi_characters.append(
-                    UnownedGICharacter(
-                        id=chara.id,
-                        rarity=chara.rarity,
-                        element=chara.element.name,
-                        weapon_type=AMBR_WEAPON_TYPES[chara.weapon_type],
-                    )
-                )
-
-        elif self.view.game is Game.STARRAIL:
-            current_chara_ids = {
-                c.id for c in self.view.hsr_characters if isinstance(c, HSRCharacter)
-            }
-
-            async with YattaAPIClient() as client:
-                yatta_charas = await client.fetch_characters()
-
-            for chara in yatta_charas:
-                if (
-                    chara.beta
-                    or chara.id in TRAILBLAZER_IDS
-                    or chara.id in current_chara_ids
-                    or (
-                        chara.release_at is not None
-                        and chara.release_at.replace(tzinfo=UTC_8) > get_now()
-                    )
-                ):
-                    continue
-
-                self.view.hsr_characters.append(
-                    UnownedHSRCharacter(
-                        id=chara.id,
-                        rarity=chara.rarity,
-                        element=chara.types.combat_type.name,
-                        path=YATTA_PATH_TO_GPY_PATH[chara.types.path_type],
-                    )
-                )
-
-        elif self.view.game is Game.ZZZ:
-            current_chara_ids = {
-                c.id for c in self.view.zzz_characters if isinstance(c, ZZZCharacter)
-            }
-
-            async with hb_data.ZZZClient() as client:
-                zzz_charas = client.get_characters()
-
-                for chara in zzz_charas:
-                    if chara.id in current_chara_ids:
-                        continue
-
-                    self.view.zzz_characters.append(
-                        UnownedZZZCharacter(
-                            id=chara.id,
-                            rarity=chara.rarity_str,
-                            element=genshin.models.ZZZElementType(chara.element.value),
-                            specialty=genshin.models.ZZZSpecialty(chara.specialty.value),
-                            faction_name=chara.faction_name,
-                            banner_icon=f"https://act-webstatic.hoyoverse.com/game_record/zzz/role_vertical_painting/role_vertical_painting_{chara.id}.png",
-                        )
-                    )
-
+        self.view.filters.show_owned_only = self.current_toggle
+        await self.view._apply_owned_only()
         await self.view.update(i)
 
 
@@ -999,13 +1148,14 @@ class ShowMaxLevelOnly(ToggleButton[CharactersView]):
         super().__init__(
             current_toggle=current_toggle,
             toggle_label=LocaleStr(key="characters_view_show_max_level_only"),
+            custom_id="characters_max_level_only",
             row=2,
         )
 
     async def callback(self, i: Interaction) -> None:
         await super().callback(i, edit=False)
         await self.set_loading_state(i)
-        self.view.show_max_level_only = self.current_toggle
+        self.view.filters.show_max_level_only = self.current_toggle
         await self.view.update(i)
 
 
@@ -1016,15 +1166,19 @@ class BangbooViewButton(Button[CharactersView]):
             if show_bangboos
             else LocaleStr(key="bangboo", mi18n_game=Game.ZZZ),
             style=ButtonStyle.blurple,
+            custom_id="characters_bangboos",
             row=1,
         )
 
     async def callback(self, i: Interaction) -> None:
         await self.set_loading_state(i)
-        self.view.show_bangboos = not self.view.show_bangboos
-        if self.view.show_bangboos and self.view.zzz_bangboos is None:
-            self.view.zzz_bangboos = await self.view.account.client.get_bangboos()
-        await self.view.update(i)
+        view = self.view
+        view.filters.show_bangboos = not view.filters.show_bangboos
+        if view.filters.show_bangboos and view.zzz_bangboos is None:
+            view.raw_data["bangboos"] = await view.account.client.get_bangboos(raw=True)
+            await view.save_data(i, view.raw_data)
+            view._load_data()
+        await view.update(i)
 
 
 class RarityFilterSelector(Select[CharactersView]):
@@ -1035,12 +1189,13 @@ class RarityFilterSelector(Select[CharactersView]):
         ]
         super().__init__(
             placeholder=LocaleStr(key="characters.filter.rarity.placeholder"),
+            custom_id="characters_rarity_filter",
             options=options,
             max_values=len(options),
         )
 
     async def callback(self, i: Interaction) -> None:
-        self.view.rarities = self.values
+        self.view.filters.rarities = self.values
         await i.response.defer()
 
 
@@ -1048,6 +1203,7 @@ class WeaponTypeFilter(Select[CharactersView]):
     def __init__(self, options: list[SelectOption]) -> None:
         super().__init__(
             placeholder=LocaleStr(key="weapon_type_filter_placeholder"),
+            custom_id="characters_weapon_type_filter",
             options=options,
             max_values=len(options),
         )
@@ -1060,13 +1216,13 @@ class WeaponTypeFilter(Select[CharactersView]):
         ]
 
     async def callback(self, i: Interaction) -> None:
-        self.view.weapon_type_filters = [int(value) for value in self.values]
+        self.view.filters.weapon_type_filters = [int(value) for value in self.values]
         await i.response.defer()
 
 
 class FilterBackButton(Button[CharactersView]):
     def __init__(self) -> None:
-        super().__init__(emoji=BACK)
+        super().__init__(emoji=BACK, custom_id="characters_filter_back")
 
     async def callback(self, i: Interaction) -> None:
         await self.set_loading_state(i)
@@ -1074,18 +1230,19 @@ class FilterBackButton(Button[CharactersView]):
 
 
 class FilterButton(Button[CharactersView]):
-    def __init__(self, _: int, items: Sequence[Button | Select]) -> None:
+    def __init__(self, number: int) -> None:
         super().__init__(
             label=LocaleStr(key="gacha_view_filter_button_label"),
             style=ButtonStyle.blurple,
             emoji=FILTER,
+            custom_id=f"characters_filter_{number}",
             row=1,
         )
-        self._items = items
+        self.number = number
 
     async def callback(self, i: Interaction) -> None:
         view = self.view
-        view.rows = [*([item] for item in self._items), [FilterBackButton()]]
+        view.open_filter_panel(self.number)
         view.render(view.pages[view.current_page])
         await i.response.edit_message(view=view)
 
@@ -1107,6 +1264,7 @@ class CharactersPerPageButton(Button[CharactersView]):
         super().__init__(
             label=LocaleStr(key="characters_per_page_modal_title"),
             style=ButtonStyle.blurple,
+            custom_id="characters_per_page",
             row=1,
             emoji=GROUP,
         )
@@ -1114,10 +1272,10 @@ class CharactersPerPageButton(Button[CharactersView]):
     async def callback(self, i: Interaction) -> None:
         total = (
             len(self.view.zzz_bangboos)
-            if self.view.show_bangboos and self.view.zzz_bangboos is not None
+            if self.view.filters.show_bangboos and self.view.zzz_bangboos is not None
             else len(self.view.get_filtered_sorted_characters())
         )
-        modal = CharactersPerPageModal(self.view.characters_per_page, total)
+        modal = CharactersPerPageModal(self.view.filters.characters_per_page, total)
         modal.translate(self.view.locale)
         await i.response.send_modal(modal)
 
@@ -1126,5 +1284,5 @@ class CharactersPerPageButton(Button[CharactersView]):
             return
 
         await self.set_loading_state(i)
-        self.view.characters_per_page = int(modal.num.value)
+        self.view.filters.characters_per_page = int(modal.num.value)
         await self.view.update(i)

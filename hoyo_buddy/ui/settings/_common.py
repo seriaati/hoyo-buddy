@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 class AccountToggleButton(ui.EmojiToggleButton["SettingsView"]):
     def __init__(self, *, attr: str, current: bool, **kwargs) -> None:
         self.attr = attr
-        super().__init__(current=current, **kwargs)
+        super().__init__(current=current, custom_id=f"settings_{attr}", **kwargs)
 
     async def callback(self, i: Interaction) -> None:
         self.current = not self.current

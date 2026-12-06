@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import discord
 from loguru import logger
@@ -73,7 +73,7 @@ class HighlightSubstatSelector(ui.Select["CardSettingsView"]):
 
 class DarkModeButton(ui.EmojiToggleButton["CardSettingsView"]):
     def __init__(self, *, current: bool, disabled: bool) -> None:
-        super().__init__(current=current, disabled=disabled)
+        super().__init__(current=current, disabled=disabled, custom_id="card_settings_dark_mode")
 
     async def callback(self, i: Interaction) -> None:
         self.current = not self.current
@@ -104,7 +104,9 @@ class PrimaryColorModal(ui.Modal):
 
 class AnimatedImageButton(ui.EmojiToggleButton["CardSettingsView"]):
     def __init__(self, *, current: bool, disabled: bool, is_supporter: bool) -> None:
-        super().__init__(current=current, disabled=disabled)
+        super().__init__(
+            current=current, disabled=disabled, custom_id="card_settings_animated_image"
+        )
         self.is_supporter = is_supporter
 
     async def callback(self, i: Interaction) -> None:
@@ -156,7 +158,7 @@ class PrimaryColorButton(ui.Button["CardSettingsView"]):
 
 class ShowRankButton(ui.EmojiToggleButton["CardSettingsView"]):
     def __init__(self, *, current: bool, disabled: bool) -> None:
-        super().__init__(current=current, disabled=disabled)
+        super().__init__(current=current, disabled=disabled, custom_id="card_settings_show_rank")
 
     async def callback(self, i: Interaction) -> None:
         self.current = not self.current
@@ -170,7 +172,9 @@ class ShowRankButton(ui.EmojiToggleButton["CardSettingsView"]):
 
 class TeamCardDarkModeButton(ui.EmojiToggleButton["CardSettingsView"]):
     def __init__(self, *, current: bool, disabled: bool) -> None:
-        super().__init__(current=current, disabled=disabled)
+        super().__init__(
+            current=current, disabled=disabled, custom_id="card_settings_team_dark_mode"
+        )
 
     async def callback(self, i: Interaction) -> None:
         self.current = not self.current
@@ -184,7 +188,7 @@ class TeamCardDarkModeButton(ui.EmojiToggleButton["CardSettingsView"]):
 
 class TeamCardAnimatedImageButton(ui.EmojiToggleButton["CardSettingsView"]):
     def __init__(self, *, current: bool, is_supporter: bool) -> None:
-        super().__init__(current=current)
+        super().__init__(current=current, custom_id="card_settings_team_animated_image")
         self.is_supporter = is_supporter
 
     async def callback(self, i: Interaction) -> None:
@@ -200,7 +204,19 @@ class TeamCardAnimatedImageButton(ui.EmojiToggleButton["CardSettingsView"]):
         await self.view.update(i)
 
 
-class ApplyTemplateToAllButton(ui.Button["CardSettingsView"]):
+class ApplyToAllButton(ui.Button["CardSettingsView"]):
+    def mark_applied(self) -> None:
+        self.emoji = emojis.CHECK
+        self.locale_str_label = self.label = None
+        self.style = discord.ButtonStyle.green
+
+    async def show_applied(self, i: Interaction) -> None:
+        self.mark_applied()
+        self.view.state.applied.append(cast("str", self.custom_id).rsplit(":", 1)[-1])
+        await i.edit_original_response(view=self.view)
+
+
+class ApplyTemplateToAllButton(ApplyToAllButton):
     def __init__(self) -> None:
         super().__init__(
             label=LocaleStr(key="apply_label"),
@@ -231,16 +247,16 @@ class ApplyTemplateToAllButton(ui.Button["CardSettingsView"]):
             update_fields=("gi_card_temp", "hsr_card_temp", "zzz_card_temp")
         )
 
-        self.emoji = emojis.CHECK
-        self.label = None
-        self.style = discord.ButtonStyle.green
-        await i.edit_original_response(view=self.view)
+        await self.show_applied(i)
 
 
-class ApplyDarkThemeToAllButton(ui.Button["CardSettingsView"]):
+class ApplyDarkThemeToAllButton(ApplyToAllButton):
     def __init__(self, *, disabled: bool) -> None:
         super().__init__(
-            label=LocaleStr(key="apply_label"), style=discord.ButtonStyle.blurple, disabled=disabled
+            label=LocaleStr(key="apply_label"),
+            style=discord.ButtonStyle.blurple,
+            custom_id="apply_dark_theme_to_all_chars",
+            disabled=disabled,
         )
 
     async def callback(self, i: Interaction) -> None:
@@ -266,16 +282,16 @@ class ApplyDarkThemeToAllButton(ui.Button["CardSettingsView"]):
             update_fields=("gi_dark_mode", "hsr_dark_mode", "zzz_dark_mode")
         )
 
-        self.emoji = emojis.CHECK
-        self.label = None
-        self.style = discord.ButtonStyle.green
-        await i.edit_original_response(view=self.view)
+        await self.show_applied(i)
 
 
-class ApplyAnimatedImageToAllButton(ui.Button["CardSettingsView"]):
+class ApplyAnimatedImageToAllButton(ApplyToAllButton):
     def __init__(self, *, disabled: bool, is_supporter: bool) -> None:
         super().__init__(
-            label=LocaleStr(key="apply_label"), style=discord.ButtonStyle.blurple, disabled=disabled
+            label=LocaleStr(key="apply_label"),
+            style=discord.ButtonStyle.blurple,
+            custom_id="apply_animated_image_to_all_chars",
+            disabled=disabled,
         )
         self.is_supporter = is_supporter
 
@@ -305,10 +321,7 @@ class ApplyAnimatedImageToAllButton(ui.Button["CardSettingsView"]):
             update_fields=("gi_animated_image", "hsr_animated_image", "zzz_animated_image")
         )
 
-        self.emoji = emojis.CHECK
-        self.label = None
-        self.style = discord.ButtonStyle.green
-        await i.edit_original_response(view=self.view)
+        await self.show_applied(i)
 
 
 class BulkSettingsButton(ui.Button["CardSettingsView"]):

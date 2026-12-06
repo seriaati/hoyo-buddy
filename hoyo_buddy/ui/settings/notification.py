@@ -20,7 +20,9 @@ if TYPE_CHECKING:
 class DisableAllNotificationsButton(ui.Button["SettingsView"]):
     def __init__(self) -> None:
         label = LocaleStr(key="disable_all_button_label")
-        super().__init__(style=discord.ButtonStyle.red, label=label)
+        super().__init__(
+            style=discord.ButtonStyle.red, label=label, custom_id="settings_disable_all_notifs"
+        )
 
     async def callback(self, i: Interaction) -> None:
         for field in AccountNotifSettings.ALL_FIELDS:

@@ -112,7 +112,9 @@ class UserSettingsContainer(ui.DefaultContainer["SettingsView"]):
                         desc=LocaleStr(key="dark_theme_desc"),
                     )
                 ),
-                accessory=DarkThemeToggleButton(current=settings.dark_mode),
+                accessory=DarkThemeToggleButton(
+                    current=settings.dark_mode, custom_id="settings_dark_mode"
+                ),
             ),
             discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
             discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
@@ -124,7 +126,7 @@ class UserSettingsContainer(ui.DefaultContainer["SettingsView"]):
                         desc=LocaleStr(key="settings_dyk_desc"),
                     )
                 ),
-                accessory=DYKTolggle(current=settings.enable_dyk),
+                accessory=DYKTolggle(current=settings.enable_dyk, custom_id="settings_dyk"),
             ),
             discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
             discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
@@ -136,7 +138,7 @@ class UserSettingsContainer(ui.DefaultContainer["SettingsView"]):
                         desc=LocaleStr(key="settings_show_uid_desc"),
                     )
                 ),
-                accessory=ShowUIDToggle(current=settings.show_uid),
+                accessory=ShowUIDToggle(current=settings.show_uid, custom_id="settings_show_uid"),
             ),
             discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
             discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),

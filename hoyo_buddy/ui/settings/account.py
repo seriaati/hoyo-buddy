@@ -31,7 +31,11 @@ class MinimumMimoPointModal(ui.Modal):
 
 class MinimumPointsButton(ui.Button["SettingsView"]):
     def __init__(self, *, current: int) -> None:
-        super().__init__(style=discord.ButtonStyle.blurple, label=str(current))
+        super().__init__(
+            style=discord.ButtonStyle.blurple,
+            label=str(current),
+            custom_id="settings_mimo_minimum_point",
+        )
         self.current = current
 
     async def callback(self, i: Interaction) -> None:

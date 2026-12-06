@@ -6,7 +6,9 @@ from itertools import starmap
 from typing import TYPE_CHECKING, Any, TypeAlias, cast
 
 import discord
+import genshin
 import hakushin
+import pydantic
 from ambr.utils import remove_html_tags
 from genshin.models import (
     AnomalyRecord,
@@ -33,15 +35,22 @@ from hoyo_buddy.constants import (
     TRAVELER_IDS,
     locale_to_hakushin_lang,
 )
-from hoyo_buddy.db import ChallengeHistory, Settings, draw_locale, get_dyk
+from hoyo_buddy.db import ChallengeHistory, HoyoAccount, Settings, draw_locale, get_dyk, get_locale
 from hoyo_buddy.draw import main_funcs as draw_funcs
 from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.enums import ChallengeType, Game
 from hoyo_buddy.exceptions import NoChallengeDataError
 from hoyo_buddy.l10n import EnumStr, LocaleStr
 from hoyo_buddy.models import DrawInput
-from hoyo_buddy.types import Challenge, ChallengeWithBuff
-from hoyo_buddy.ui import Button, Select, SelectOption, ToggleButton, View
+from hoyo_buddy.types import Challenge, ChallengeWithBuff, HardChallengeMode
+from hoyo_buddy.ui import (
+    Button,
+    ClassicSessionView,
+    Select,
+    SelectOption,
+    SessionState,
+    ToggleButton,
+)
 from hoyo_buddy.ui.discord.select import PaginatorSelect
 from hoyo_buddy.utils import blur_uid, get_floor_difficulty
 
@@ -51,14 +60,12 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     import aiohttp
-    import genshin
     from discord import File, Member, User
     from genshin.models import Character as GICharacter
     from genshin.models import StarRailChallengeSeason
 
-    from hoyo_buddy.db import HoyoAccount
     from hoyo_buddy.enums import Locale
-    from hoyo_buddy.types import Buff, ChallengeWithLang, HardChallengeMode, Interaction
+    from hoyo_buddy.types import Buff, ChallengeWithLang, Interaction
 
 ShowUIDChallenge: TypeAlias = (
     SpiralAbyss
@@ -74,20 +81,51 @@ ShowUIDChallenge: TypeAlias = (
 )
 
 
-class BuffView(View):
+class BuffState(SessionState):
+    uid: int
+    challenge_type: ChallengeType
+    season_id: int
+    buff: str | None = None
+    """Name of the selected buff, None for the first one."""
+
+
+class BuffView(ClassicSessionView[BuffState]):
+    kind = "challenge_buffs"
+    state_model = BuffState
+
     def __init__(
         self,
         challenge: ChallengeWithBuff,
         season: StarRailChallengeSeason | None,
+        state: BuffState,
         *,
         author: User | Member,
         locale: Locale,
+        sid: str | None = None,
     ) -> None:
-        super().__init__(author=author, locale=locale)
+        super().__init__(state, sid=sid, author=author, locale=locale)
         self._challenge = challenge
         self._season = season
         self.buffs, self._buff_usage = self.calc_buff_usage()
-        self.add_item(BuffSelector(list(self.buffs.values())))
+        self.add_item(BuffSelector(list(self.buffs.values()), state.buff))
+
+    @classmethod
+    async def restore(cls, sid: str, state: BuffState, i: Interaction) -> BuffView | None:
+        history = await ChallengeHistory.get_or_none(
+            uid=state.uid, challenge_type=state.challenge_type, season_id=state.season_id
+        )
+        if history is None:
+            return None
+        challenge = history.parsed_data
+        if not isinstance(challenge, ChallengeWithBuff):
+            return None
+
+        season = (
+            next((s for s in challenge.seasons if s.id == state.season_id), None)
+            if isinstance(challenge, StarRailPureFiction | StarRailAPCShadow)
+            else None
+        )
+        return cls(challenge, season, state, author=i.user, locale=await get_locale(i), sid=sid)
 
     def get_buff_embed(self, buff: Buff, floors: str) -> DefaultEmbed:
         embed = DefaultEmbed(
@@ -164,7 +202,7 @@ class BuffView(View):
 
 
 class BuffSelector(Select[BuffView]):
-    def __init__(self, buffs: list[Buff]) -> None:
+    def __init__(self, buffs: list[Buff], selected: str | None) -> None:
         super().__init__(
             placeholder=LocaleStr(key="challenge_view.buff_select.placeholder"),
             options=[
@@ -172,20 +210,45 @@ class BuffSelector(Select[BuffView]):
                     label=buff.name,
                     description=remove_html_tags(buff.description)[:100],
                     value=buff.name,
-                    default=buff.name == buffs[0].name,
+                    default=buff.name == (selected or buffs[0].name),
                 )
                 for buff in buffs
             ],
+            custom_id="challenge_buffs.buff_select",
         )
 
     async def callback(self, i: Interaction) -> None:
         buff = self.view.buffs[self.values[0]]
+        self.view.state.buff = buff.name
         embed = self.view.get_buff_embed(buff, ", ".join(self.view._buff_usage[buff.name]))
         self.update_options_defaults()
         await i.response.edit_message(embed=embed, view=self.view)
 
 
-class ChallengeView(ui.LayoutView):
+class ChallengeState(SessionState):
+    account_id: int
+    dark_mode: bool
+    challenge_type: ChallengeType
+    phase_type: ChallengeType
+    """Challenge type whose seasons the phase select lists, behind challenge_type after a
+    switch to a type without data."""
+    has_mode_buttons: bool
+    hard_challenge_mode: HardChallengeMode = "single"
+    season_ids: dict[ChallengeType, int] = pydantic.Field(default_factory=dict)
+    """The user's selected season ID for a challenge type"""
+    agent_ranks: dict[int, int] = pydantic.Field(default_factory=dict)
+    error_type: ChallengeType | None = None
+    """Challenge type of the no data error shown in place of the card."""
+    view_buffs_disabled: bool = True
+    show_uid_disabled: bool = False
+    dyk: str = ""
+
+
+class ChallengeView(ui.SessionView[ChallengeState]):
+    kind = "challenge"
+    state_model = ChallengeState
+    stores_data = True
+
     def __init__(
         self,
         account: HoyoAccount,
@@ -194,40 +257,125 @@ class ChallengeView(ui.LayoutView):
         *,
         author: User | Member,
         locale: Locale,
+        sid: str | None = None,
+        state: ChallengeState | None = None,
     ) -> None:
-        super().__init__(author=author, locale=locale)
+        if state is None:
+            state = ChallengeState(
+                author_id=author.id,
+                account_id=account.id,
+                dark_mode=dark_mode,
+                challenge_type=challenge_type,
+                phase_type=challenge_type,
+                has_mode_buttons=challenge_type is ChallengeType.HARD_CHALLENGE,
+            )
+        super().__init__(state, sid=sid, author=author, locale=locale)
 
-        self.challenge_type: ChallengeType = challenge_type
-        self.hard_challenge_mode: HardChallengeMode = "single"
         self.account = account
-        self.dark_mode = dark_mode
-
-        self.season_ids: dict[ChallengeType, int] = {}
-        """The user's selected season ID for a challange type"""
         self.challenge_cache: defaultdict[ChallengeType, dict[int, ChallengeWithLang]] = (
             defaultdict(dict)
         )
         """Cache of challenges for each season ID and challange type"""
 
         self.characters: Sequence[GICharacter] = []
-        self.agent_ranks: dict[int, int] = {}
+        self._raw_characters: Mapping[str, Any] | None = None
         self.uid = account.uid
         self._rows: list[list[Button | Select]] = []
-        self.dyk = ""
+
+    @classmethod
+    async def restore(cls, sid: str, state: ChallengeState, i: Interaction) -> ChallengeView | None:
+        data = await cls.load_data(i, sid)
+        account = await HoyoAccount.get_or_none(id=state.account_id)
+        if data is None or account is None:
+            return None
+        await HoyoAccount.load_show_uid(account)
+
+        view = cls(
+            account,
+            state.dark_mode,
+            state.challenge_type,
+            author=i.user,
+            locale=await get_locale(i),
+            sid=sid,
+            state=state,
+        )
+        view._raw_characters = data["characters"]
+        if view._raw_characters is not None:
+            view.characters = [
+                genshin.models.Character(**chara) for chara in view._raw_characters["list"]
+            ]
+
+        histories = await view._load_histories(state.phase_type)
+        if not histories:
+            return None
+        view._restore_ui(histories)
+        return view
+
+    def _restore_ui(self, histories: Sequence[ChallengeHistory]) -> None:
+        embed: discord.Embed = self.card_embed
+        if self.state.error_type is not None:
+            embed, _ = get_error_embed(NoChallengeDataError(self.state.error_type), self.locale)
+        self._add_items()
+        self.render(embed)
+
+        phase_select: PhaseSelect = self.get_item("challenge_view.phase_select")
+        phase_select.set_options(histories)
+        phase_select.translate(self.locale)
+
+        buff_button: ViewBuffs = self.get_item("challenge_view.view_buffs")
+        buff_button.disabled = self.state.view_buffs_disabled
+        show_uid_button: ShowUID = self.get_item("challenge_view.show_uid")
+        show_uid_button.disabled = self.state.show_uid_disabled
+
+        if self.state.has_mode_buttons:
+            single_button: HardChallengeModeSingle = self.get_item("hard_challenge_mode_single")
+            multi_button: HardChallengeModeMulti = self.get_item("hard_challenge_mode_multi")
+            is_single = self.hard_challenge_mode == "single"
+            single_button.style = (
+                discord.ButtonStyle.blurple if is_single else discord.ButtonStyle.gray
+            )
+            multi_button.style = (
+                discord.ButtonStyle.gray if is_single else discord.ButtonStyle.blurple
+            )
+
+    async def save(self, i: Interaction) -> None:
+        # The buttons' states can't be recomputed on restore: switching to a challenge type
+        # without data leaves them as they were for the previous type
+        buff_button: ViewBuffs = self.get_item("challenge_view.view_buffs")
+        self.state.view_buffs_disabled = buff_button.disabled
+        show_uid_button: ShowUID = self.get_item("challenge_view.show_uid")
+        self.state.show_uid_disabled = show_uid_button.disabled
+        await super().save(i)
+
+    @property
+    def challenge_type(self) -> ChallengeType:
+        return self.state.challenge_type
+
+    @challenge_type.setter
+    def challenge_type(self, value: ChallengeType) -> None:
+        self.state.challenge_type = value
+
+    @property
+    def hard_challenge_mode(self) -> HardChallengeMode:
+        return self.state.hard_challenge_mode
+
+    @hard_challenge_mode.setter
+    def hard_challenge_mode(self, value: HardChallengeMode) -> None:
+        self.state.hard_challenge_mode = value
 
     @property
     def challenge(self) -> ChallengeWithLang | None:
-        if self.challenge_type not in self.season_ids:
+        if self.challenge_type not in self.state.season_ids:
             return None
         return self.challenge_cache[self.challenge_type].get(self.season_id)
 
     @property
     def season_id(self) -> int:
-        return self.season_ids[self.challenge_type]
+        return self.state.season_ids[self.challenge_type]
 
     @season_id.setter
     def season_id(self, value: int) -> None:
-        self.season_ids[self.challenge_type] = value
+        self.state.season_ids[self.challenge_type] = value
 
     @staticmethod
     def _get_season_id(challenge: Challenge, *, previous: bool) -> int:
@@ -282,7 +430,9 @@ class ChallengeView(ui.LayoutView):
             await self._validate_and_save_challenge_data(record, previous=False, lang=client.lang)
 
     async def _fetch_data(self) -> None:
-        if self.challenge is not None:
+        # The type's challenges are loaded from ChallengeHistory, which was filled by the fetch
+        # that selected its season
+        if self.challenge_type in self.state.season_ids:
             return
 
         client = self.account.client
@@ -330,7 +480,12 @@ class ChallengeView(ui.LayoutView):
                 pass
             else:
                 client = self.account.client
-                self.characters = await client.get_genshin_characters(self.account.uid)
+                self._raw_characters = await client.get_genshin_characters(
+                    self.account.uid, raw=True
+                )
+                self.characters = [
+                    genshin.models.Character(**chara) for chara in self._raw_characters["list"]
+                ]
 
         try:
             season_id = self._get_season_id(challenge, previous=previous)
@@ -395,9 +550,9 @@ class ChallengeView(ui.LayoutView):
                 )
 
                 # No need to fetch agent ranks if the data is using new version
-                if challenge.has_data and not self.agent_ranks and not is_new_ver:
+                if challenge.has_data and not self.state.agent_ranks and not is_new_ver:
                     agents = await client.get_zzz_agents(self.account.uid)
-                    self.agent_ranks = {agent.id: agent.rank for agent in agents}
+                    self.state.agent_ranks = {agent.id: agent.rank for agent in agents}
 
             return raw
 
@@ -458,7 +613,7 @@ class ChallengeView(ui.LayoutView):
         assert self.challenge is not None
         locale = draw_locale(HOYO_LANG_TO_LOCALE[self.challenge.lang], self.account)
         draw_input = DrawInput(
-            dark_mode=self.dark_mode,
+            dark_mode=self.state.dark_mode,
             locale=locale,
             session=session,
             filename="challenge.webp",
@@ -510,7 +665,7 @@ class ChallengeView(ui.LayoutView):
             )
         if isinstance(self.challenge, ShiyuDefense):
             return await draw_funcs.draw_shiyu_card(
-                draw_input, self.challenge, self.agent_ranks, uid
+                draw_input, self.challenge, self.state.agent_ranks, uid
             )
         if isinstance(self.challenge, ShiyuDefenseV2):
             return await draw_funcs.draw_shiyu_v2_card(draw_input, self.challenge, uid)
@@ -527,7 +682,7 @@ class ChallengeView(ui.LayoutView):
             [PhaseSelect()],
         ]
 
-        if self.challenge_type is ChallengeType.HARD_CHALLENGE:
+        if self.state.has_mode_buttons:
             self._rows.append([HardChallengeModeSingle(), HardChallengeModeMulti()])
 
         self._rows.append([ViewBuffs(), ShowUID(self.account.show_uid)])
@@ -540,8 +695,8 @@ class ChallengeView(ui.LayoutView):
     def render(self, embed: discord.Embed) -> None:
         self.clear_items()
         self.add_item(ui.EmbedContainer(embed, *starmap(ui.ActionRow, self._rows)))
-        if self.dyk:
-            self.add_item(ui.TextDisplay(self.dyk))
+        if self.state.dyk:
+            self.add_item(ui.TextDisplay(self.state.dyk))
 
     async def update(
         self, item: Select[ChallengeView] | Button[ChallengeView], i: Interaction
@@ -550,30 +705,37 @@ class ChallengeView(ui.LayoutView):
             self.check_challenge_data(self.challenge)
             file_ = await self.draw_card(i.client.session, i.client.executor, i.client.loop)
         except NoChallengeDataError as e:
+            self.state.error_type = self.challenge_type
             embed, _ = get_error_embed(e, self.locale)
             self.render(embed)
             await item.unset_loading_state(i, attachments=[])
             return
 
+        self.state.error_type = None
         self.render(self.card_embed)
         await item.unset_loading_state(i, attachments=[file_])
 
-    async def fetch_data_and_update_ui(self) -> None:
+    async def _load_histories(self, challenge_type: ChallengeType) -> list[ChallengeHistory]:
+        histories = await ChallengeHistory.filter(
+            uid=self.account.uid, challenge_type=challenge_type
+        ).all()
+        for history in histories:
+            self.challenge_cache[challenge_type][history.season_id] = history.parsed_data
+        return histories
+
+    async def fetch_data_and_update_ui(self, i: Interaction) -> None:
         # No data for the current phase, but previous phases may still be
         # available in ChallengeHistory
         with contextlib.suppress(NoChallengeDataError):
             await self._fetch_data()
+        await self.save_data(i, {"characters": self._raw_characters})
 
-        histories = await ChallengeHistory.filter(
-            uid=self.account.uid, challenge_type=self.challenge_type
-        ).all()
+        histories = await self._load_histories(self.challenge_type)
         if not histories:
             raise NoChallengeDataError(self.challenge_type)
 
-        for history in histories:
-            self.challenge_cache[self.challenge_type][history.season_id] = history.parsed_data
-
-        if self.challenge_type not in self.season_ids:
+        self.state.phase_type = self.challenge_type
+        if self.challenge_type not in self.state.season_ids:
             self.season_id = histories[0].season_id
 
         phase_select: PhaseSelect = self.get_item("challenge_view.phase_select")
@@ -582,31 +744,28 @@ class ChallengeView(ui.LayoutView):
         phase_select.update_options_defaults(values=[str(self.season_id)])
 
         buff_button: ViewBuffs = self.get_item("challenge_view.view_buffs")
-        self.item_states["challenge_view.view_buffs"] = buff_button.disabled = not isinstance(
-            self.challenge, ChallengeWithBuff
-        )
+        self.item_states[cast("str", buff_button.custom_id)] = (
+            buff_button.disabled
+        ) = not isinstance(self.challenge, ChallengeWithBuff)
 
-        try:
-            show_uid_button: ShowUID = self.get_item("show_uid")
-        except ValueError:
-            pass
-        else:
-            self.item_states["show_uid"] = show_uid_button.disabled = (
-                not isinstance(self.challenge, ShowUIDChallenge)
-                or self.author is None
-                or self.account.user_id != self.author.id
-            )
+        show_uid_button: ShowUID = self.get_item("challenge_view.show_uid")
+        self.item_states[cast("str", show_uid_button.custom_id)] = show_uid_button.disabled = (
+            not isinstance(self.challenge, ShowUIDChallenge)
+            or self.author is None
+            or self.account.user_id != self.author.id
+        )
 
     async def start(self, i: Interaction) -> None:
         self._add_items()
         self.render(self.card_embed)
 
-        await self.fetch_data_and_update_ui()
+        await self.fetch_data_and_update_ui(i)
         self.check_challenge_data(self.challenge)
         file_ = await self.draw_card(i.client.session, i.client.executor, i.client.loop)
 
-        self.dyk = await get_dyk(i)
+        self.state.dyk = await get_dyk(i)
         self.render(self.card_embed)
+        await self.save(i)
         self.message = await i.edit_original_response(attachments=[file_], view=self)
 
 
@@ -657,12 +816,13 @@ class ChallengeTypeSelect(Select[ChallengeView]):
                 SelectOption(label=EnumStr(type_), value=type_.value, default=type_ == selected)
                 for type_ in types
             ],
+            custom_id="challenge_view.type_select",
         )
 
     async def callback(self, i: Interaction) -> None:
         self.view.challenge_type = ChallengeType(self.values[0])
         await self.set_loading_state(i)
-        await self.view.fetch_data_and_update_ui()
+        await self.view.fetch_data_and_update_ui(i)
         await self.view.update(self, i)
 
 
@@ -688,7 +848,13 @@ class ViewBuffs(Button[ChallengeView]):
         except TypeError:
             season = None
 
-        view = BuffView(challenge, season, author=i.user, locale=self.view.locale)
+        state = BuffState(
+            author_id=i.user.id,
+            uid=self.view.uid,
+            challenge_type=self.view.challenge_type,
+            season_id=self.view.season_id,
+        )
+        view = BuffView(challenge, season, state, author=i.user, locale=self.view.locale)
         if not view.buffs:
             self.disabled = True
             return await i.response.edit_message(view=self.view)
@@ -699,6 +865,7 @@ class ViewBuffs(Button[ChallengeView]):
             return await i.response.edit_message(view=self.view)
 
         embed = view.get_buff_embed(first_buff, ", ".join(view._buff_usage[first_buff.name]))
+        await view.save(i)
         await i.response.send_message(embed=embed, view=view, ephemeral=True)
         view.message = await i.original_response()
         return None
@@ -706,7 +873,9 @@ class ViewBuffs(Button[ChallengeView]):
 
 class ShowUID(ToggleButton[ChallengeView]):
     def __init__(self, current: bool) -> None:
-        super().__init__(current, LocaleStr(key="show_uid"), row=4, custom_id="show_uid")
+        super().__init__(
+            current, LocaleStr(key="show_uid"), row=4, custom_id="challenge_view.show_uid"
+        )
 
     async def callback(self, i: Interaction) -> None:
         await super().callback(i, edit=False)

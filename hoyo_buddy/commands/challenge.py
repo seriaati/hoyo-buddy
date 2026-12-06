@@ -3,14 +3,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from hoyo_buddy.constants import CHALLENGE_TYPE_GAMES
-from hoyo_buddy.db import Settings
+from hoyo_buddy.db import HoyoAccount, Settings
 from hoyo_buddy.db.utils import get_locale
 
 from ..ui.hoyo.challenge import ChallengeView
 
 if TYPE_CHECKING:
-    from hoyo_buddy.db import HoyoAccount
-
     from ..enums import ChallengeType
     from ..types import Interaction, User
 
@@ -30,6 +28,8 @@ class ChallengeCommand:
         account = self._account or await self._bot.get_account(
             user.id, (CHALLENGE_TYPE_GAMES[challenge_type],)
         )
+        # Restores load it from the owner's settings, so the first render has to as well
+        await HoyoAccount.load_show_uid(account)
         settings = await Settings.get(user_id=self._user_id)
         locale = await get_locale(i)
 

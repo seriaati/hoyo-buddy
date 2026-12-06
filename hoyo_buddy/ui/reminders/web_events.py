@@ -14,7 +14,11 @@ if TYPE_CHECKING:
 
 class WebEventsNotifyToggle(ui.ToggleButton["RemindersView"]):
     def __init__(self, notif_settings: AccountNotifSettings) -> None:
-        super().__init__(notif_settings.web_events, LocaleStr(key="web_events_notify_toggle_label"))
+        super().__init__(
+            notif_settings.web_events,
+            LocaleStr(key="web_events_notify_toggle_label"),
+            custom_id="reminders_web_events_toggle",
+        )
         self.notif_settings = notif_settings
 
     async def callback(self, i: Interaction) -> None:

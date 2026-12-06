@@ -193,7 +193,11 @@ SUPPORT_GAMES: set[Game] = {Game.GENSHIN, Game.STARRAIL, Game.ZZZ, Game.HONKAI}
 
 class ConfigureButton(ui.Button["RemindersView"]):
     def __init__(self, notify: NotesNotify | None, notify_type: NotesNotifyType) -> None:
-        super().__init__(style=discord.ButtonStyle.blurple, emoji=emojis.EDIT)
+        super().__init__(
+            style=discord.ButtonStyle.blurple,
+            emoji=emojis.EDIT,
+            custom_id=f"reminders_configure_{notify_type.value}",
+        )
         self.notify = notify
         self.notify_type = notify_type
 

@@ -7,6 +7,7 @@ import discord
 
 from hoyo_buddy import ui
 from hoyo_buddy.commands.configs import COMMANDS
+from hoyo_buddy.db import get_locale
 from hoyo_buddy.db.models import FarmNotify, HoyoAccount
 from hoyo_buddy.db.models.notif_settings import AccountNotifSettings
 from hoyo_buddy.emojis import get_game_emoji
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from hoyo_buddy.enums import Game, Locale
-    from hoyo_buddy.types import Interaction, User
+    from hoyo_buddy.types import Interaction
 
 
 class ReminderCategory(StrEnum):
@@ -47,7 +48,8 @@ class CategorySelect(ui.Select["RemindersView"]):
                     default=category == current,
                 )
                 for category in ReminderCategory
-            ]
+            ],
+            custom_id="reminders_category_select",
         )
 
     async def callback(self, i: Interaction) -> None:
@@ -68,6 +70,7 @@ class AccountSelect(ui.Select["RemindersView"]):
                 )
                 for account in accounts
             ],
+            custom_id="reminders_account_select",
         )
         self.accounts = accounts
 
@@ -76,8 +79,25 @@ class AccountSelect(ui.Select["RemindersView"]):
         await self.view.update(i)
 
 
-class RemindersView(ui.LayoutView):
-    def __init__(self, *, author: User, locale: Locale, account: HoyoAccount | None = None) -> None:
+class RemindersState(ui.SessionState):
+    category: ReminderCategory = ReminderCategory.NOTES
+    account_id: int | None = None
+    locked: bool = False
+
+
+class RemindersView(ui.SessionView[RemindersState]):
+    kind = "reminders"
+    state_model = RemindersState
+
+    def __init__(
+        self,
+        *,
+        author: discord.User | discord.Member,
+        locale: Locale,
+        account: HoyoAccount | None = None,
+        sid: str | None = None,
+        state: RemindersState | None = None,
+    ) -> None:
         """Reminders hub.
 
         Args:
@@ -85,15 +105,44 @@ class RemindersView(ui.LayoutView):
             locale: The locale to render in.
             account: If given, only the real-time notes reminders of this account are shown,
                 without the account and category selectors.
+            sid: The session ID, when restoring.
+            state: The session state, when restoring.
         """
-        super().__init__(author=author, locale=locale)
+        if state is None:
+            state = RemindersState(author_id=author.id, locked=account is not None)
+        super().__init__(state, sid=sid, author=author, locale=locale)
 
-        self.category = ReminderCategory.NOTES
-        self.locked = account is not None
         self.accounts: list[HoyoAccount] = []
         self.account: HoyoAccount
         if account is not None:
             self.account = account
+
+    @property
+    def category(self) -> ReminderCategory:
+        return self.state.category
+
+    @category.setter
+    def category(self, value: ReminderCategory) -> None:
+        self.state.category = value
+
+    @property
+    def locked(self) -> bool:
+        return self.state.locked
+
+    @classmethod
+    async def restore(cls, sid: str, state: RemindersState, i: Interaction) -> RemindersView | None:
+        account = (
+            None if state.account_id is None else await HoyoAccount.get_or_none(id=state.account_id)
+        )
+        if state.locked and account is None:
+            return None
+
+        view = cls(author=i.user, locale=await get_locale(i), account=account, sid=sid, state=state)
+        try:
+            await view._render(i)
+        except NoAccountFoundError:
+            return None
+        return view
 
     async def _set_accounts(self, user_id: int) -> None:
         games = CATEGORY_GAMES[self.category]
@@ -127,8 +176,14 @@ class RemindersView(ui.LayoutView):
         if not i.response.is_done():
             await i.response.defer(ephemeral=True)
 
+        await self._render(i)
+        await self.save(i)
+        self.message = await i.edit_original_response(view=self)
+
+    async def _render(self, i: Interaction) -> None:
         if not self.locked:
             await self._set_accounts(i.user.id)
+        self.state.account_id = self.account.id
 
         container = await self._get_container(i)
 
@@ -146,5 +201,3 @@ class RemindersView(ui.LayoutView):
 
         self.clear_items()
         self.add_item(container)
-
-        self.message = await i.edit_original_response(view=self)

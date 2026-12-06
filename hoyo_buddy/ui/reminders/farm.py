@@ -29,7 +29,11 @@ def get_farm_item_names(
 
 class FarmNotifyToggle(ui.ToggleButton["RemindersView"]):
     def __init__(self, farm_notify: FarmNotify) -> None:
-        super().__init__(farm_notify.enabled, LocaleStr(key="reminder_toggle"))
+        super().__init__(
+            farm_notify.enabled,
+            LocaleStr(key="reminder_toggle"),
+            custom_id="reminders_farm_notify_toggle",
+        )
         self.farm_notify = farm_notify
 
     async def callback(self, i: Interaction) -> None:

@@ -186,7 +186,7 @@ class Search(
         match category:
             case ambr.ItemCategory.CHARACTERS:
                 character_ui = gi_search.CharacterUI(query, author=i.user, locale=locale)
-                await character_ui.update(i)
+                await character_ui.start(i)
 
             case ambr.ItemCategory.WEAPONS:
                 weapon_ui = gi_search.WeaponUI(query, author=i.user, locale=locale)

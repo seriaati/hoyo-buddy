@@ -4,10 +4,20 @@ from typing import TYPE_CHECKING, Any
 
 from discord import ButtonStyle
 
+from hoyo_buddy.db import get_locale
 from hoyo_buddy.exceptions import InvalidQueryError
 from hoyo_buddy.hoyo.clients.ambr import AmbrAPIClient
 from hoyo_buddy.l10n import LocaleStr
-from hoyo_buddy.ui import Button, Label, Modal, Select, SelectOption, TextInput, View
+from hoyo_buddy.ui import (
+    Button,
+    ClassicSessionView,
+    Label,
+    Modal,
+    Select,
+    SelectOption,
+    SessionState,
+    TextInput,
+)
 from hoyo_buddy.utils import ephemeral
 
 if TYPE_CHECKING:
@@ -18,14 +28,56 @@ if TYPE_CHECKING:
     from hoyo_buddy.types import Interaction
 
 
-class WeaponUI(View):
-    def __init__(self, weapon_id: str, *, author: User | Member, locale: Locale) -> None:
-        super().__init__(author=author, locale=locale)
+class WeaponState(SessionState):
+    weapon_id: str
+    weapon_level: int = 90
+    refinement: int = 1
 
-        self.weapon_id = weapon_id
-        self.weapon_level = 90
-        self.refinement = 1
+
+class WeaponUI(ClassicSessionView[WeaponState]):
+    kind = "gi_search_weapon"
+    state_model = WeaponState
+
+    def __init__(
+        self,
+        weapon_id: str,
+        *,
+        author: User | Member,
+        locale: Locale,
+        state: WeaponState | None = None,
+        sid: str | None = None,
+    ) -> None:
+        state = state or WeaponState(author_id=author.id, weapon_id=weapon_id)
+        super().__init__(state, sid=sid, author=author, locale=locale)
+
         self.max_refinement = 1
+
+    @classmethod
+    async def restore(cls, sid: str, state: WeaponState, i: Interaction) -> WeaponUI:
+        view = cls(state.weapon_id, author=i.user, locale=await get_locale(i), state=state, sid=sid)
+        await view._get_embed()
+        view._setup_items()
+        return view
+
+    @property
+    def weapon_id(self) -> str:
+        return self.state.weapon_id
+
+    @property
+    def weapon_level(self) -> int:
+        return self.state.weapon_level
+
+    @weapon_level.setter
+    def weapon_level(self, value: int) -> None:
+        self.state.weapon_level = value
+
+    @property
+    def refinement(self) -> int:
+        return self.state.refinement
+
+    @refinement.setter
+    def refinement(self, value: int) -> None:
+        self.state.refinement = value
 
     async def _fetch_weapon_embed(self) -> DefaultEmbed:
         async with AmbrAPIClient(self.locale) as api:
@@ -62,6 +114,7 @@ class WeaponUI(View):
         await i.response.defer(ephemeral=ephemeral(i))
         embed = await self._get_embed()
         self._setup_items()
+        await self.save(i)
         await i.edit_original_response(embed=embed, view=self)
         self.message = await i.original_response()
 
@@ -75,20 +128,21 @@ class WeaponLevelModal(Modal):
 
 class EnterWeaponLevel(Button[WeaponUI]):
     def __init__(self, label: LocaleStr) -> None:
-        super().__init__(label=label, style=ButtonStyle.blurple)
+        super().__init__(label=label, style=ButtonStyle.blurple, custom_id="weapon_level")
 
     async def callback(self, i: Interaction) -> Any:
+        view = self.view
         modal = WeaponLevelModal(title=LocaleStr(key="weapon_level.modal.title"))
-        modal.translate(self.view.locale)
+        modal.translate(view.locale)
         await i.response.send_modal(modal)
         timed_out = await modal.wait()
         if timed_out:
             return
 
-        self.view.weapon_level = int(modal.level.value)
-        embed = await self.view._get_embed()
-        self.view._setup_items()
-        await i.edit_original_response(embed=embed, view=self.view)
+        view.weapon_level = int(modal.level.value)
+        embed = await view._get_embed()
+        view._setup_items()
+        await i.edit_original_response(embed=embed, view=view)
 
 
 class RefinementSelector(Select["WeaponUI"]):
@@ -103,11 +157,13 @@ class RefinementSelector(Select["WeaponUI"]):
                     default=current_refinement == i,
                 )
                 for i in range(min_refinement, max_refinement + 1)
-            ]
+            ],
+            custom_id="weapon_refinement",
         )
 
     async def callback(self, i: Interaction) -> Any:
-        self.view.refinement = int(self.values[0])
-        embed = await self.view._get_embed()
-        self.view._setup_items()
-        await i.response.edit_message(embed=embed, view=self.view)
+        view = self.view
+        view.refinement = int(self.values[0])
+        embed = await view._get_embed()
+        view._setup_items()
+        await i.response.edit_message(embed=embed, view=view)

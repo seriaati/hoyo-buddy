@@ -5,10 +5,11 @@ from typing import TYPE_CHECKING
 import discord.utils as dutils
 from seria.utils import shorten
 
+from hoyo_buddy.db import get_locale
 from hoyo_buddy.emojis import PROJECT_AMBER
 from hoyo_buddy.hoyo.clients.ambr import AmbrAPIClient
 from hoyo_buddy.l10n import LocaleStr
-from hoyo_buddy.ui import Button, Select, SelectOption, View
+from hoyo_buddy.ui import Button, ClassicSessionView, Select, SelectOption, SessionState
 from hoyo_buddy.utils import ephemeral
 
 if TYPE_CHECKING:
@@ -20,15 +21,45 @@ if TYPE_CHECKING:
     from hoyo_buddy.types import Interaction
 
 
-class BookVolumeUI(View):
+class BookVolumeState(SessionState):
+    book_id: int
+    volume_id: int
+
+
+class BookVolumeUI(ClassicSessionView[BookVolumeState]):
+    kind = "gi_search_book"
+    state_model = BookVolumeState
+
     def __init__(
-        self, book: BookDetail, ambr_api_lang: str, *, author: User | Member, locale: Locale
+        self,
+        book: BookDetail,
+        ambr_api_lang: str,
+        *,
+        author: User | Member,
+        locale: Locale,
+        state: BookVolumeState | None = None,
+        sid: str | None = None,
     ) -> None:
-        super().__init__(author=author, locale=locale)
+        state = state or BookVolumeState(
+            author_id=author.id, book_id=book.id, volume_id=book.volumes[0].id
+        )
+        super().__init__(state, sid=sid, author=author, locale=locale)
 
         self.book = book
-        self.selected_volume = book.volumes[0]
         self.ambr_api_lang = ambr_api_lang
+
+    @classmethod
+    async def restore(cls, sid: str, state: BookVolumeState, i: Interaction) -> BookVolumeUI:
+        locale = await get_locale(i)
+        async with AmbrAPIClient(locale) as api:
+            book = await api.fetch_book_detail(state.book_id)
+            view = cls(book, api.lang.value, author=i.user, locale=locale, state=state, sid=sid)
+        view._setup_items()
+        return view
+
+    @property
+    def selected_volume(self) -> BookVolume:
+        return next(v for v in self.book.volumes if v.id == self.state.volume_id)
 
     async def _fetch_volume_embed(self) -> DefaultEmbed:
         async with AmbrAPIClient(self.locale) as api:
@@ -49,6 +80,7 @@ class BookVolumeUI(View):
     async def start(self, i: Interaction) -> None:
         embed = await self._fetch_volume_embed()
         self._setup_items()
+        await self.save(i)
         self.message = await i.edit_original_response(embed=embed, view=self)
 
 
@@ -64,17 +96,19 @@ class VolumeSelector(Select["BookVolumeUI"]):
                 )
                 for volume in volumes
             ],
+            custom_id="gi_book_volume",
         )
         self.volumes = volumes
 
     async def callback(self, i: Interaction) -> None:
+        view = self.view
         await i.response.defer(ephemeral=ephemeral(i))
 
         volume = dutils.get(self.volumes, id=int(self.values[0]))
         if volume is None:
             return
-        self.view.selected_volume = volume
-        embed = await self.view._fetch_volume_embed()
+        view.state.volume_id = volume.id
+        embed = await view._fetch_volume_embed()
 
-        self.view._setup_items()
-        await i.edit_original_response(embed=embed, view=self.view)
+        view._setup_items()
+        await i.edit_original_response(embed=embed, view=view)

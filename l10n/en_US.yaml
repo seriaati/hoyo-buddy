@@ -447,6 +447,8 @@ user_autocomplete_param_name: user
 user_no_accounts_autocomplete_choice: This user doesn't have any accounts yet
 view_card_button_label: Card
 view_dictionary_button_label: Dictionary
+view_expired_description: "This menu is no longer active. Run the command again to get a new one."
+view_expired_title: Menu Expired
 volume_selector_placeholder: Select a volume to read
 wave_button_label: "Wave {value}"
 weapon_level.modal.title: Enter Weapon Level

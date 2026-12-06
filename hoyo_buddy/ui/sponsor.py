@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Self
 
 import discord
 
@@ -10,11 +10,14 @@ from hoyo_buddy.constants import (
     FREE_CUSTOM_IMAGE_LIMIT,
     SPONSOR_ACCOMPANY_CHARACTER_LIMIT,
 )
+from hoyo_buddy.db import get_locale
 from hoyo_buddy.db.utils import is_supporter
 from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.l10n import LocaleStr
 
 if TYPE_CHECKING:
+    import re
+
     from hoyo_buddy.enums import Locale
     from hoyo_buddy.types import Interaction
 
@@ -67,16 +70,30 @@ async def get_sponsor_perks_message(
     return embed, view
 
 
-class SponsorPerksButton(discord.ui.Button["SponsorPerksView"]):
-    def __init__(self, locale: Locale) -> None:
+# A dynamic item so the button keeps working after a restart, once registered with
+# `bot.add_dynamic_items`. It needs no state: it shows the clicker's own perk status.
+class SponsorPerksButton(
+    discord.ui.DynamicItem[discord.ui.Button["SponsorPerksView"]], template="sponsor_perks"
+):
+    def __init__(self, locale: Locale | None = None) -> None:
         super().__init__(
-            label=LocaleStr(key="sponsor_perks_button_label").translate(locale),
-            style=discord.ButtonStyle.blurple,
+            discord.ui.Button(
+                label=None
+                if locale is None
+                else LocaleStr(key="sponsor_perks_button_label").translate(locale),
+                style=discord.ButtonStyle.blurple,
+                custom_id="sponsor_perks",
+            )
         )
-        self.locale = locale
+
+    @classmethod
+    async def from_custom_id(
+        cls, _interaction: Interaction, _item: discord.ui.Item[Any], _match: re.Match[str], /
+    ) -> Self:
+        return cls()
 
     async def callback(self, i: Interaction) -> None:
-        embed, view = await get_sponsor_perks_message(i.user.id, self.locale)
+        embed, view = await get_sponsor_perks_message(i.user.id, await get_locale(i))
         await i.response.send_message(embed=embed, view=view, ephemeral=True)
 
 

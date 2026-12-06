@@ -2,14 +2,24 @@ from __future__ import annotations
 
 import textwrap
 from itertools import starmap
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 import discord
 from attr import dataclass
 from discord import ButtonStyle
 
+from ..db import get_locale
 from ..emojis import DOUBLE_LEFT, DOUBLE_RIGHT, LEFT, RIGHT
-from . import ActionRow, Button, EmbedContainer, LayoutView, Select, TextDisplay, View
+from . import (
+    ActionRow,
+    Button,
+    ClassicSessionView,
+    EmbedContainer,
+    Select,
+    SessionState,
+    SessionView,
+    TextDisplay,
+)
 
 if TYPE_CHECKING:
     from hoyo_buddy.enums import Locale
@@ -17,7 +27,7 @@ if TYPE_CHECKING:
     from ..types import Interaction, User
 
 
-__all__ = ("LayoutPaginatorView", "Page", "PaginatorView")
+__all__ = ("LayoutPaginatorView", "Page", "PaginatorState", "PaginatorView", "StaticPaginatorView")
 
 
 @dataclass(kw_only=True)
@@ -65,19 +75,24 @@ def paginate_content(content: str, *, max_width: int = 2000) -> list[Page]:
     return [Page(content=chunk) for chunk in chunks]
 
 
-class PaginatorView(View):
+class PaginatorState(SessionState):
+    current_page: int = 0
+
+
+class PaginatorView[S: PaginatorState](ClassicSessionView[S]):
     def __init__(
         self,
         pages: dict[int, Page] | list[Page],
+        state: S,
         *,
+        sid: str | None = None,
         set_loading_state: bool = False,
         author: User,
         locale: Locale,
     ) -> None:
-        super().__init__(author=author, locale=locale)
+        super().__init__(state, sid=sid, author=author, locale=locale)
 
         self._pages = pages
-        self._current_page = 0
         self._max_page = len(pages)
         self._set_loading_state = set_loading_state
 
@@ -91,6 +106,14 @@ class PaginatorView(View):
     def pages(self, pages: dict[int, Page] | list[Page]) -> None:
         self._pages = pages
         self._max_page = len(pages)
+
+    @property
+    def _current_page(self) -> int:
+        return self.state.current_page
+
+    @_current_page.setter
+    def _current_page(self, current_page: int) -> None:
+        self.state.current_page = current_page
 
     @property
     def current_page(self) -> int:
@@ -194,22 +217,78 @@ class PaginatorView(View):
     async def start(
         self, i: Interaction, *, followup: bool = False, ephemeral: bool = False
     ) -> None:
+        await self.save(i)
         await self._update_page(i, None, type_="start", followup=followup, ephemeral=ephemeral)
 
 
-class LayoutPaginatorView(LayoutView):
+class StaticPaginatorView(PaginatorView[PaginatorState]):
+    """PaginatorView for fixed pages without files, kept in the session's data blob."""
+
+    kind = "static_paginator"
+    state_model = PaginatorState
+    stores_data = True
+
+    def __init__(
+        self,
+        pages: list[Page],
+        *,
+        state: PaginatorState | None = None,
+        sid: str | None = None,
+        author: discord.User | discord.Member,
+        locale: Locale,
+    ) -> None:
+        state = state or PaginatorState(author_id=author.id)
+        super().__init__(pages, state, sid=sid, author=author, locale=locale)
+
+    @classmethod
+    async def restore(
+        cls, sid: str, state: PaginatorState, i: Interaction
+    ) -> StaticPaginatorView | None:
+        data = await cls.load_data(i, sid)
+        if data is None:
+            return None
+
+        pages = [
+            Page(
+                content=page["content"],
+                embed=discord.Embed.from_dict(page["embed"]) if page["embed"] else None,
+            )
+            for page in data["pages"]
+        ]
+        view = cls(pages, state=state, sid=sid, author=i.user, locale=await get_locale(i))
+        view._update_button_states()
+        return view
+
+    async def start(
+        self, i: Interaction, *, followup: bool = False, ephemeral: bool = False
+    ) -> None:
+        pages = [
+            {"content": page.content, "embed": page.embed.to_dict() if page.embed else None}
+            for page in cast("list[Page]", self._pages)
+        ]
+        await self.save_data(i, {"pages": pages})
+        await super().start(i, followup=followup, ephemeral=ephemeral)
+
+
+class LayoutPaginatorView[S: PaginatorState](SessionView[S]):
     """PaginatorView counterpart that renders each page's embed in a Components V2 container.
 
     Subclasses put their extra controls in `rows`; they're rendered below the navigation buttons.
     """
 
     def __init__(
-        self, pages: list[Page], *, set_loading_state: bool = False, author: User, locale: Locale
+        self,
+        pages: list[Page],
+        state: S,
+        *,
+        sid: str | None = None,
+        set_loading_state: bool = False,
+        author: User,
+        locale: Locale,
     ) -> None:
-        super().__init__(author=author, locale=locale)
+        super().__init__(state, sid=sid, author=author, locale=locale)
 
         self._pages = pages
-        self._current_page = 0
         self._max_page = len(pages)
         self._set_loading_state = set_loading_state
 
@@ -229,6 +308,14 @@ class LayoutPaginatorView(LayoutView):
     def pages(self, pages: list[Page]) -> None:
         self._pages = pages
         self._max_page = len(pages)
+
+    @property
+    def _current_page(self) -> int:
+        return self.state.current_page
+
+    @_current_page.setter
+    def _current_page(self, current_page: int) -> None:
+        self.state.current_page = current_page
 
     @property
     def current_page(self) -> int:
@@ -309,6 +396,7 @@ class LayoutPaginatorView(LayoutView):
     async def start(
         self, i: Interaction, *, followup: bool = False, ephemeral: bool = False
     ) -> None:
+        await self.save(i)
         await self._update_page(i, None, followup=followup, ephemeral=ephemeral)
 
 

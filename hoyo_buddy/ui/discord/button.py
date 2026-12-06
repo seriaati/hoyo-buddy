@@ -186,6 +186,7 @@ class ToggleUIButton[V_co: View | LayoutView](Button):
             style=discord.ButtonStyle.gray,
             label=LocaleStr(key="hide_ui_button_label"),
             emoji=emojis.HIDE_UI,
+            custom_id="toggle_ui",
             row=row,
         )
         self._items: Sequence[Button | Select] = []

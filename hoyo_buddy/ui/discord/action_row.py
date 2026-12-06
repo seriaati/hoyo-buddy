@@ -10,17 +10,22 @@ if TYPE_CHECKING:
     from hoyo_buddy.enums import Locale
 
     from .select import Select
+    from .session import SessionButton, SessionSelect
     from .view import View
 
 __all__ = ("ActionRow",)
 
 
 class ActionRow[V: View](discord.ui.ActionRow):
-    def __init__(self, *children: Button | Select, id: int | None = None) -> None:  # ruff:ignore[builtin-argument-shadowing]
+    def __init__(
+        self,
+        *children: Button | Select | SessionButton | SessionSelect,
+        id: int | None = None,  # ruff:ignore[builtin-argument-shadowing]
+    ) -> None:
         super().__init__(*children, id=id)
 
         self.view: V
-        self.children: list[Button | Select]
+        self.children: list[Button | Select | SessionButton | SessionSelect]
 
     def translate(self, locale: Locale) -> None:
         for child in self.children:

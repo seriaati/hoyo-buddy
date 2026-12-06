@@ -174,13 +174,13 @@ MAX_CARRY = 11
 """Cap on selections carried across pages, keeps every page at least 12 real options."""
 
 
-def _next_page_option() -> SelectOption:
+def next_page_option() -> SelectOption:
     return SelectOption(
         label=LocaleStr(key="next_page_option_label"), value=NEXT_PAGE_VALUE, emoji=emojis.FORWARD
     )
 
 
-def _prev_page_option() -> SelectOption:
+def prev_page_option() -> SelectOption:
     return SelectOption(
         label=LocaleStr(key="prev_page_option_label"), value=PREV_PAGE_VALUE, emoji=emojis.BACK
     )
@@ -259,9 +259,9 @@ class PaginatorSelect[V_co: View | LayoutView](Select):
 
         nav: list[SelectOption] = []
         if self.page_index > 0:
-            nav.append(_prev_page_option())
+            nav.append(prev_page_option())
         if self.page_index < len(pages) - 1:
-            nav.append(_next_page_option())
+            nav.append(next_page_option())
 
         return nav + carried + page
 

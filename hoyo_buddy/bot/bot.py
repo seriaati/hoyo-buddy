@@ -41,6 +41,8 @@ from hoyo_buddy.enums import Game, LeaderboardType
 from hoyo_buddy.exceptions import NoAccountFoundError
 from hoyo_buddy.hoyo.clients.novel_ai import NAIClient
 from hoyo_buddy.l10n import BOT_DATA_PATH, AppCommandTranslator, EnumStr, LocaleStr, translator
+from hoyo_buddy.ui.discord.session import SessionButton, SessionSelect, reply_if_unanswered
+from hoyo_buddy.ui.sponsor import SponsorPerksButton
 from hoyo_buddy.utils import (
     capture_exception,
     fetch_json,
@@ -217,6 +219,7 @@ class HoyoBuddy(commands.AutoShardedBot):
             await translator.load()
             await self.start_process_pool()
 
+        self.add_dynamic_items(SessionButton, SessionSelect, SponsorPerksButton)
         await self._load_cogs()
         await self.load_extension("jishaku")
 
@@ -541,6 +544,9 @@ class HoyoBuddy(commands.AutoShardedBot):
             prop_mapping[str(avatar[id_key])] = avatar[prop_key]
 
         await models.JSONFile.write(ZZZ_AVATAR_BATTLE_TEMP_JSON, prop_mapping)
+
+    async def on_interaction(self, i: Interaction) -> None:
+        await reply_if_unanswered(i, self.uptime)
 
     async def on_command_error(self, context: commands.Context, e: commands.CommandError) -> None:
         if should_ignore_error(e):

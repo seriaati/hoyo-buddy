@@ -923,6 +923,21 @@ class GenshinClient(ProxyGenshinClient):
     async def get_honkai_notes(self) -> genshin.models.HonkaiNotes:
         return await self.get_notes_(genshin.Game.HONKAI)
 
+    async def get_raw_notes(self) -> Mapping[str, Any]:
+        """Get the account's real-time notes as the API returns them."""
+        uid, game = self._account.uid, self._account.game
+        if game is Game.GENSHIN:
+            return await super().get_genshin_notes(uid, raw=True)
+        if game is Game.STARRAIL:
+            return await super().get_starrail_notes(uid, raw=True)
+        if game is Game.ZZZ:
+            return await super().get_zzz_notes(uid, raw=True)
+        if game is Game.HONKAI:
+            return await super().get_honkai_notes(uid, raw=True)
+
+        msg = f"{game} has no real-time notes"
+        raise ValueError(msg)
+
     async def get_mimo_tasks(
         self, *, game_id: int, version_id: int
     ) -> Sequence[genshin.models.MimoTask]:

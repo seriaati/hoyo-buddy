@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import datetime
 from itertools import starmap
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TYPE_CHECKING, Any, TypeAlias
 
 import genshin
 from discord import ButtonStyle, File, SeparatorSpacing
@@ -13,7 +14,7 @@ from discord.utils import escape_markdown, format_dt
 from hoyo_buddy import ui
 from hoyo_buddy.bot.error_handler import get_error_embed
 from hoyo_buddy.constants import AVAILABLE_OPEN_GAMES, get_open_game_url
-from hoyo_buddy.db import draw_locale, get_dyk
+from hoyo_buddy.db import HoyoAccount, draw_locale, get_dyk, get_locale
 from hoyo_buddy.draw.main_funcs import draw_gi_notes_card, draw_hsr_notes_card, draw_zzz_notes_card
 from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.emojis import (
@@ -31,16 +32,15 @@ from hoyo_buddy.enums import Game
 from hoyo_buddy.exceptions import FeatureNotImplementedError
 from hoyo_buddy.l10n import LocaleStr
 from hoyo_buddy.models import DrawInput
-from hoyo_buddy.ui import Button, PaginatorSelect, Select, SelectOption
+from hoyo_buddy.ui import Button, PaginatorSelect, Select, SelectOption, SessionState
 from hoyo_buddy.ui.reminders.view import RemindersView
 from hoyo_buddy.utils import capture_exception
 
 if TYPE_CHECKING:
-    import io
+    from collections.abc import Mapping
 
     from discord import Member, User
 
-    from hoyo_buddy.db import HoyoAccount
     from hoyo_buddy.enums import Locale
     from hoyo_buddy.types import Interaction
 
@@ -49,29 +49,86 @@ NotesWithCard: TypeAlias = (
 )
 AnyNotes: TypeAlias = NotesWithCard | genshin.models.HonkaiNotes
 
+NOTES_MODELS: dict[Game, type[AnyNotes]] = {
+    Game.GENSHIN: genshin.models.Notes,
+    Game.STARRAIL: genshin.models.StarRailNote,
+    Game.ZZZ: genshin.models.ZZZNotes,
+    Game.HONKAI: genshin.models.HonkaiNotes,
+}
+
 OVERVIEW_VALUE = "overview"
 MAX_CONCURRENT_FETCHES = 4
 
 
-class NotesView(ui.LayoutView):
+class NotesState(SessionState):
+    account_id: int
+    account_ids: list[int] | None
+    """Accounts in the switcher, None if it isn't shown."""
+    overview: bool
+    dark_mode: bool
+    dyk: str = ""
+
+
+class NotesView(ui.SessionView[NotesState]):
+    kind = "notes"
+    state_model = NotesState
+    stores_data = True
+
     def __init__(
         self,
         account: HoyoAccount,
         accounts: list[HoyoAccount] | None = None,
         *,
         dark_mode: bool,
-        author: User | Member | None,
+        author: User | Member,
         locale: Locale,
         overview: bool = False,
+        sid: str | None = None,
+        state: NotesState | None = None,
     ) -> None:
-        super().__init__(author=author, locale=locale)
+        if state is None:
+            state = NotesState(
+                author_id=author.id,
+                account_id=account.id,
+                account_ids=None if accounts is None else [acc.id for acc in accounts],
+                overview=overview,
+                dark_mode=dark_mode,
+            )
+        super().__init__(state, sid=sid, author=author, locale=locale)
         self.account = account
-        self.overview = overview
-        self.dark_mode = dark_mode
+        self.overview = state.overview
         self.accounts = accounts
-        self.bytes_obj: io.BytesIO | None = None
         self._rows: list[list[Button | Select]] = []
-        self.dyk = ""
+
+    @classmethod
+    async def restore(cls, sid: str, state: NotesState, i: Interaction) -> NotesView | None:
+        data = await cls.load_data(i, sid)
+        if data is None:
+            return None
+
+        ids = [state.account_id, *(state.account_ids or [])]
+        accounts_by_id = {acc.id: acc for acc in await HoyoAccount.filter(id__in=ids)}
+        if any(id_ not in accounts_by_id for id_ in ids):
+            return None
+        await HoyoAccount.load_show_uid(*accounts_by_id.values())
+
+        view = cls(
+            accounts_by_id[state.account_id],
+            None
+            if state.account_ids is None
+            else [accounts_by_id[id_] for id_ in state.account_ids],
+            dark_mode=state.dark_mode,
+            author=i.user,
+            locale=await get_locale(i),
+            sid=sid,
+            state=state,
+        )
+        view._add_items()
+        if state.overview:
+            view._render_overview(data["overview_lines"])
+        else:
+            view._render_notes(view._parse_notes(view.account.game, data["notes"]))
+        return view
 
     def _add_items(self) -> None:
         self._rows = []
@@ -88,8 +145,8 @@ class NotesView(ui.LayoutView):
     def render(self, embed: DefaultEmbed) -> None:
         self.clear_items()
         self.add_item(ui.EmbedContainer(embed, *starmap(ui.ActionRow, self._rows)))
-        if self.dyk:
-            self.add_item(ui.TextDisplay(self.dyk))
+        if self.state.dyk:
+            self.add_item(ui.TextDisplay(self.state.dyk))
 
     def _render_overview(self, lines: list[str]) -> None:
         self.clear_items()
@@ -100,21 +157,23 @@ class NotesView(ui.LayoutView):
                 *starmap(ui.ActionRow, self._rows),
             )
         )
-        if self.dyk:
-            self.add_item(ui.TextDisplay(self.dyk))
+        if self.state.dyk:
+            self.add_item(ui.TextDisplay(self.state.dyk))
 
     @staticmethod
-    async def _get_notes(account: HoyoAccount) -> AnyNotes:
-        if account.game is Game.GENSHIN:
-            return await account.client.get_genshin_notes()
-        if account.game is Game.ZZZ:
-            return await account.client.get_zzz_notes()
-        if account.game is Game.STARRAIL:
-            return await account.client.get_starrail_notes()
-        if account.game is Game.HONKAI:
-            return await account.client.get_honkai_notes()
+    async def _get_raw_notes(account: HoyoAccount) -> Mapping[str, Any]:
+        if account.game not in NOTES_MODELS:
+            raise FeatureNotImplementedError(platform=account.platform, game=account.game)
+        return await account.client.get_raw_notes()
 
-        raise FeatureNotImplementedError(platform=account.platform, game=account.game)
+    @staticmethod
+    def _parse_notes(game: Game, raw: Mapping[str, Any]) -> AnyNotes:
+        # Validators edit nested dicts in place, and the raw data still has to be saved
+        return NOTES_MODELS[game](**copy.deepcopy(raw))
+
+    @classmethod
+    async def _get_notes(cls, account: HoyoAccount) -> AnyNotes:
+        return cls._parse_notes(account.game, await cls._get_raw_notes(account))
 
     async def _get_overview_lines(self, accounts: list[HoyoAccount]) -> list[str]:
         semaphore = asyncio.Semaphore(MAX_CONCURRENT_FETCHES)
@@ -170,12 +229,23 @@ class NotesView(ui.LayoutView):
             line += f"\n-# {reserve.translate(self.locale)}: {notes.current_reserve_stamina:,}"
         return line
 
-    async def _draw_notes_card(self, notes: NotesWithCard, draw_input: DrawInput) -> io.BytesIO:
+    async def _draw_notes_card(self, i: Interaction, notes: NotesWithCard) -> File:
+        draw_input = DrawInput(
+            dark_mode=self.state.dark_mode,
+            locale=draw_locale(self.locale, self.account),
+            session=i.client.session,
+            filename="notes.webp",
+            executor=i.client.executor,
+            loop=i.client.loop,
+        )
         if isinstance(notes, genshin.models.Notes):
-            return await draw_gi_notes_card(draw_input, notes)
-        if isinstance(notes, genshin.models.ZZZNotes):
-            return await draw_zzz_notes_card(draw_input, notes)
-        return await draw_hsr_notes_card(draw_input, notes)
+            bytes_obj = await draw_gi_notes_card(draw_input, notes)
+        elif isinstance(notes, genshin.models.ZZZNotes):
+            bytes_obj = await draw_zzz_notes_card(draw_input, notes)
+        else:
+            bytes_obj = await draw_hsr_notes_card(draw_input, notes)
+        bytes_obj.seek(0)
+        return File(bytes_obj, filename="notes.webp")
 
     def _get_notes_embed(
         self,
@@ -288,44 +358,41 @@ class NotesView(ui.LayoutView):
     async def start(self, i: Interaction, *, acc_select: AccountSwitcher | None = None) -> None:
         self._add_items()
         if acc_select is None:
-            self.dyk = await get_dyk(i)
+            self.state.dyk = await get_dyk(i)
 
+        files: list[File] = []
         if self.overview and self.accounts is not None:
-            self._render_overview(await self._get_overview_lines(self.accounts))
-            files: list[File] = []
+            lines = await self._get_overview_lines(self.accounts)
+            self._render_overview(lines)
+            # Saved as text: rebuilding the lines on restore would move their relative times
+            data: dict[str, Any] = {"overview_lines": lines}
         else:
-            files = await self._render_account(i)
+            raw = await self._get_raw_notes(self.account)
+            notes = self._parse_notes(self.account.game, raw)
+            if isinstance(notes, NotesWithCard):
+                files.append(await self._draw_notes_card(i, notes))
+            self._render_notes(notes)
+            data = {"notes": raw}
+
+        # Only set once the data is fetched, so a failed switch keeps the shown account's state
+        self.state.account_id = self.account.id
+        self.state.overview = self.overview
+        await self.save_data(i, data)
 
         if acc_select is not None:
             acc_select._update_view(self)
             await acc_select.unset_loading_state(i, attachments=files)
         else:
+            await self.save(i)
             await i.followup.send(view=self, files=files)
 
         self.message = await i.original_response()
 
-    async def _render_account(self, i: Interaction) -> list[File]:
-        notes = await self._get_notes(self.account)
+    def _render_notes(self, notes: AnyNotes) -> None:
         embed = self._get_notes_embed(notes)
-
-        if isinstance(notes, NotesWithCard):
-            draw_input = DrawInput(
-                dark_mode=self.dark_mode,
-                locale=draw_locale(self.locale, self.account),
-                session=i.client.session,
-                filename="notes.webp",
-                executor=i.client.executor,
-                loop=i.client.loop,
-            )
-            self.bytes_obj = await self._draw_notes_card(notes, draw_input)
-            self.bytes_obj.seek(0)
-            file_ = File(self.bytes_obj, filename="notes.webp")
-        else:
-            file_ = None
+        if not isinstance(notes, NotesWithCard):
             embed.set_image(url=None)
-
         self.render(embed)
-        return [file_] if file_ is not None else []
 
     @staticmethod
     def get_open_game_buttons(account: HoyoAccount, *, row: int = 0) -> list[Button]:
@@ -368,7 +435,11 @@ class AccountSwitcher(PaginatorSelect[NotesView]):
                     default=overview,
                 ),
             )
-        super().__init__(placeholder=LocaleStr(key="account_select_placeholder"), options=options)
+        super().__init__(
+            placeholder=LocaleStr(key="account_select_placeholder"),
+            options=options,
+            custom_id="notes_account",
+        )
 
     async def callback(self, i: Interaction) -> None:
         assert self.view.accounts is not None
@@ -403,6 +474,7 @@ class RemindersButton(Button[NotesView]):
             label=LocaleStr(key="reminders_button_label"),
             emoji=BELL_OUTLINE,
             style=ButtonStyle.blurple,
+            custom_id="notes_reminders",
         )
 
     async def callback(self, i: Interaction) -> None:

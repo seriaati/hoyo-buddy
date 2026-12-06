@@ -4,11 +4,9 @@ import asyncio
 import datetime
 from typing import TYPE_CHECKING, Any
 
-import discord
 from discord import ui
 from discord.ext import commands, tasks
 from loguru import logger
-from seria.utils import create_bullet_list
 
 from hoyo_buddy.db.models.json_file import JSONFile
 from hoyo_buddy.hoyo.auto_tasks.auto_mimo import AutoMimoBuy, AutoMimoDraw, AutoMimoTask
@@ -16,12 +14,12 @@ from hoyo_buddy.hoyo.auto_tasks.embed_sender import EmbedSender
 from hoyo_buddy.hoyo.auto_tasks.web_events_notify import WebEventsNotify
 
 from ..config import CONFIG
-from ..constants import CODE_CHANNEL_IDS, GI_UID_PREFIXES, HB_GAME_TO_GPY_GAME, UTC_8
+from ..constants import GI_UID_PREFIXES, UTC_8
 from ..hoyo.auto_tasks.auto_redeem import AutoRedeem
 from ..hoyo.auto_tasks.daily_checkin import DailyCheckin
 from ..hoyo.auto_tasks.farm_check import FarmChecker
 from ..hoyo.auto_tasks.notes_check import NotesChecker
-from ..utils import convert_code_to_redeem_url, get_now
+from ..utils import get_now
 
 if TYPE_CHECKING:
     from hoyo_buddy.types import Interaction
@@ -31,7 +29,7 @@ if TYPE_CHECKING:
 
 class RunTaskButton(ui.Button):
     def __init__(self, task_cls: Any) -> None:
-        super().__init__(label=task_cls.__name__)
+        super().__init__(label=task_cls.__name__, custom_id=f"run_task:{task_cls.__name__}")
         self.task_cls = task_cls
 
     async def callback(self, i: Interaction) -> None:
@@ -39,9 +37,11 @@ class RunTaskButton(ui.Button):
         asyncio.create_task(self.task_cls.execute(i.client))
 
 
+# Persistent (no timeout, fixed custom IDs, registered in cog_load), so it survives restarts
+# without a session: it has no state.
 class RunTaskView(ui.View):
     def __init__(self) -> None:
-        super().__init__()
+        super().__init__(timeout=None)
         tasks = (
             DailyCheckin,
             NotesChecker,
@@ -58,7 +58,7 @@ class RunTaskView(ui.View):
     async def interaction_check(self, i: Interaction) -> bool:
         return await i.client.is_owner(i.user)
 
-    @ui.button(label="FarmChecker")
+    @ui.button(label="FarmChecker", custom_id="run_task:FarmChecker")
     async def farm_check(self, i: Interaction, _: ui.Button) -> None:
         await i.response.send_message("FarmChecker task started")
         for uid_start in GI_UID_PREFIXES:
@@ -70,6 +70,7 @@ class Schedule(commands.Cog):
         self.bot = bot
 
     async def cog_load(self) -> None:
+        self.bot.add_view(RunTaskView())
         if not self.bot.config.schedule:
             return
 

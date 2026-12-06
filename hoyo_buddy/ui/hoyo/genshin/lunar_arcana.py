@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import discord
+import genshin
 
 from hoyo_buddy import ui
 from hoyo_buddy.constants import LUNAR_ARCANA_LOCKED_CARD_URL
-from hoyo_buddy.db import draw_locale
+from hoyo_buddy.db import HoyoAccount, draw_locale, get_locale
 from hoyo_buddy.draw.funcs.hoyo.genshin.lunar_arcana import LUNAR_ARCANA_NUMERALS
 from hoyo_buddy.draw.main_funcs import draw_lunar_arcana_card
 from hoyo_buddy.emojis import BACK
@@ -16,13 +17,10 @@ from hoyo_buddy.l10n import LocaleStr
 from hoyo_buddy.models import DrawInput
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
-    import genshin
-
-    from hoyo_buddy.db import HoyoAccount
     from hoyo_buddy.enums import Locale
-    from hoyo_buddy.types import Interaction, User
+    from hoyo_buddy.types import Interaction
 
 OVERVIEW_FILENAME = "lunar_arcana.png"
 
@@ -31,12 +29,54 @@ def _numeral(index: int) -> str:
     return LUNAR_ARCANA_NUMERALS[index] if index < len(LUNAR_ARCANA_NUMERALS) else ""
 
 
-class LunarArcanaView(ui.LayoutView):
-    def __init__(self, account: HoyoAccount, *, author: User, locale: Locale) -> None:
-        super().__init__(author=author, locale=locale)
+class LunarArcanaState(ui.SessionState):
+    account_id: int
+    overview_url: str = f"attachment://{OVERVIEW_FILENAME}"
+    card_index: int | None = None
+    """Card shown, None while the overview is."""
+
+
+class LunarArcanaView(ui.SessionView[LunarArcanaState]):
+    kind = "lunar_arcana"
+    state_model = LunarArcanaState
+    stores_data = True
+
+    def __init__(
+        self,
+        account: HoyoAccount,
+        *,
+        author: discord.User | discord.Member,
+        locale: Locale,
+        sid: str | None = None,
+        state: LunarArcanaState | None = None,
+    ) -> None:
+        if state is None:
+            state = LunarArcanaState(author_id=author.id, account_id=account.id)
+        super().__init__(state, sid=sid, author=author, locale=locale)
         self.account = account
-        self.overview_url = f"attachment://{OVERVIEW_FILENAME}"
         self._collection: genshin.models.LunarArcanaCollection | None = None
+
+    @classmethod
+    async def restore(
+        cls, sid: str, state: LunarArcanaState, i: Interaction
+    ) -> LunarArcanaView | None:
+        data = await cls.load_data(i, sid)
+        account = await HoyoAccount.get_or_none(id=state.account_id)
+        if data is None or account is None:
+            return None
+        await HoyoAccount.load_show_uid(account)
+
+        view = cls(account, author=i.user, locale=await get_locale(i), sid=sid, state=state)
+        view._collection = cls._parse_collection(data)
+        if state.card_index is None:
+            view.show_overview()
+        else:
+            view.show_card(state.card_index)
+        return view
+
+    @staticmethod
+    def _parse_collection(data: Mapping[str, Any]) -> genshin.models.LunarArcanaCollection:
+        return genshin.models.LunarArcanaCollection(**data)
 
     @property
     def collection(self) -> genshin.models.LunarArcanaCollection:
@@ -46,11 +86,12 @@ class LunarArcanaView(ui.LayoutView):
         return self._collection
 
     def show_overview(self) -> None:
+        self.state.card_index = None
         self.clear_items()
         self.add_item(
             ui.Container(
                 ui.TextDisplay(f"-# {self.account.display}"),
-                discord.ui.MediaGallery(discord.MediaGalleryItem(self.overview_url)),
+                discord.ui.MediaGallery(discord.MediaGalleryItem(self.state.overview_url)),
                 ui.ActionRow(BrowseCardsButton()),
             )
         )
@@ -64,6 +105,7 @@ class LunarArcanaView(ui.LayoutView):
             status = LocaleStr(key="lunar_arcana_card_locked")
             image_url = LUNAR_ARCANA_LOCKED_CARD_URL
 
+        self.state.card_index = index
         self.clear_items()
         self.add_item(
             ui.Container(
@@ -89,17 +131,20 @@ class LunarArcanaView(ui.LayoutView):
                 continue
             for child in component.children:
                 if isinstance(child, discord.components.MediaGalleryComponent) and child.items:
-                    self.overview_url = child.items[0].media.url
+                    self.state.overview_url = child.items[0].media.url
                     return
 
     async def start(self, i: Interaction) -> None:
         client = self.account.client
         client.set_lang(self.locale)
-        theater = await client.get_imaginarium_theater(self.account.uid)
-        if theater.lunar_arcana_collection is None:
+        theater = await client.get_imaginarium_theater(self.account.uid, raw=True)
+        # Raw key of ImgTheater.lunar_arcana_collection, the only part of the theater shown
+        collection_data = theater.get("tarot_card_state")
+        if not collection_data:
             raise FeatureNotImplementedError(platform=self.account.platform, game=Game.GENSHIN)
 
-        self._collection = theater.lunar_arcana_collection
+        await self.save_data(i, collection_data)
+        self._collection = self._parse_collection(collection_data)
         overview = await draw_lunar_arcana_card(
             DrawInput(
                 dark_mode=True,
@@ -113,8 +158,10 @@ class LunarArcanaView(ui.LayoutView):
         )
 
         self.show_overview()
+        await self.save(i)
         self.message = await i.edit_original_response(view=self, attachments=[overview])
         self._remember_overview_url(self.message)
+        await self.save(i)
 
 
 class BrowseCardsButton(ui.Button[LunarArcanaView]):
@@ -122,6 +169,7 @@ class BrowseCardsButton(ui.Button[LunarArcanaView]):
         super().__init__(
             label=LocaleStr(key="lunar_arcana_browse_button_label"),
             style=discord.ButtonStyle.blurple,
+            custom_id="lunar_arcana_browse",
         )
 
     async def callback(self, i: Interaction) -> None:
@@ -133,7 +181,11 @@ class BrowseCardsButton(ui.Button[LunarArcanaView]):
 
 class BackToOverviewButton(ui.Button[LunarArcanaView]):
     def __init__(self) -> None:
-        super().__init__(label=LocaleStr(key="lunar_arcana_back_button_label"), emoji=BACK)
+        super().__init__(
+            label=LocaleStr(key="lunar_arcana_back_button_label"),
+            emoji=BACK,
+            custom_id="lunar_arcana_back",
+        )
 
     async def callback(self, i: Interaction) -> None:
         view = self.view
@@ -155,7 +207,9 @@ class CardSelect(ui.Select[LunarArcanaView]):
             for index, card in enumerate(cards)
         ]
         super().__init__(
-            options=options, placeholder=LocaleStr(key="lunar_arcana_select_placeholder")
+            options=options,
+            placeholder=LocaleStr(key="lunar_arcana_select_placeholder"),
+            custom_id="lunar_arcana_card",
         )
 
     async def callback(self, i: Interaction) -> None:

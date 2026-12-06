@@ -27,6 +27,8 @@ from hoyo_buddy.utils import ephemeral
 from hoyo_buddy.utils.misc import handle_autocomplete_errors
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from hoyo_buddy.bot import HoyoBuddy
 
 CHARACTERS_FILENAME = "accompany_characters_{lang}.json"
@@ -103,6 +105,12 @@ class Accompany(commands.Cog):
             self._fetch_tasks[lang] = asyncio.create_task(self._lazy_load_characters(lang))
         return cached or self._characters.get("en-us")
 
+    async def get_game_characters(
+        self, game: genshin.Game, lang: str
+    ) -> Sequence[genshin.models.AccompanyCharacter] | None:
+        games = await self._load_characters(lang)
+        return next((g.characters for g in games if self._game_matches(g, game)), None)
+
     @tasks.loop(hours=6)
     async def _refresh_characters(self) -> None:
         if self._refresh_characters.current_loop == 0:
@@ -143,14 +151,8 @@ class Accompany(commands.Cog):
         account = account or await self.bot.get_account(i.user.id, config.games, config.platform)
         locale = await get_locale(i)
 
-        games = await self._load_characters(locale_to_hoyo_lang(locale))
-        characters = next(
-            (
-                game.characters
-                for game in games
-                if self._game_matches(game, HB_GAME_TO_GPY_GAME[account.game])
-            ),
-            None,
+        characters = await self.get_game_characters(
+            HB_GAME_TO_GPY_GAME[account.game], locale_to_hoyo_lang(locale)
         )
         if not characters:
             raise InvalidQueryError

@@ -1,12 +1,18 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
 import discord
+import genshin
 from loguru import logger
 
 from hoyo_buddy import ui
-from hoyo_buddy.constants import SPONSOR_ACCOMPANY_CHARACTER_LIMIT, locale_to_hoyo_lang
+from hoyo_buddy.constants import (
+    HB_GAME_TO_GPY_GAME,
+    SPONSOR_ACCOMPANY_CHARACTER_LIMIT,
+    locale_to_hoyo_lang,
+)
+from hoyo_buddy.db import HoyoAccount, get_locale
 from hoyo_buddy.emojis import CHECK, CLOSE, FREE_CANCELLATION, LEFT, RIGHT
 from hoyo_buddy.exceptions import SponsorPerkError
 from hoyo_buddy.hoyo.clients.gpy import GenshinClient
@@ -14,13 +20,11 @@ from hoyo_buddy.l10n import LocaleStr
 from hoyo_buddy.utils.misc import is_valid_hex_color, shorten_preserving_newlines
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
-    import genshin
-
-    from hoyo_buddy.db.models.hoyo_account import HoyoAccount
+    from hoyo_buddy.cogs.accompany import Accompany
     from hoyo_buddy.enums import Locale
-    from hoyo_buddy.types import Interaction, User
+    from hoyo_buddy.types import Interaction
     from hoyo_buddy.ui.discord.container import ContainerItem
 
 MAX_GALLERY_ITEMS = 10
@@ -44,7 +48,29 @@ def get_selected_characters(
     ]
 
 
-class AccompanyView(ui.LayoutView):
+def parse_details(raw: Mapping[str, Any]) -> genshin.models.AccompanyCharacterDetails:
+    return genshin.models.AccompanyCharacterDetails(
+        **raw["info"]["role_info"], stats=raw["info"]["stat"]
+    )
+
+
+class AccompanyState(ui.SessionState):
+    account_id: int
+    role_id: int
+    is_supporter: bool
+    overview: bool
+    character_page_index: int = 0
+    voice_lang: str | None = None
+    voice_index: int = 0
+    voice_page_index: int = 0
+    overview_page_index: int = 0
+
+
+class AccompanyView(ui.SessionView[AccompanyState]):
+    kind = "accompany"
+    state_model = AccompanyState
+    stores_data = True
+
     def __init__(
         self,
         *,
@@ -52,47 +78,103 @@ class AccompanyView(ui.LayoutView):
         characters: Sequence[genshin.models.AccompanyCharacter],
         character: genshin.models.AccompanyCharacter,
         is_supporter: bool,
-        author: User,
+        author: discord.User | discord.Member,
         locale: Locale,
         overview: bool = False,
+        sid: str | None = None,
+        state: AccompanyState | None = None,
     ) -> None:
-        super().__init__(author=author, locale=locale)
+        if state is None:
+            state = AccompanyState(
+                author_id=author.id,
+                account_id=account.id,
+                role_id=character.info.role_id,
+                is_supporter=is_supporter,
+                overview=overview,
+            )
+        super().__init__(state, sid=sid, author=author, locale=locale)
 
         self.account = account
         self.characters = characters
-        self.character = character
+        self._character = character
         self.is_supporter = is_supporter
         self.details: genshin.models.AccompanyCharacterDetails | None = None
+        self._raw_details: dict[str, Any] | None = None
 
-        self.character_page_index = 0
-        self.voice_lang: str | None = None
-        self.voice_index = 0
-        self.voice_page_index = 0
-        self.overview = overview
-        self.overview_page_index = 0
+    @property
+    def character(self) -> genshin.models.AccompanyCharacter:
+        return self._character
+
+    @character.setter
+    def character(self, character: genshin.models.AccompanyCharacter) -> None:
+        self._character = character
+        self.state.role_id = character.info.role_id
+
+    @classmethod
+    async def restore(cls, sid: str, state: AccompanyState, i: Interaction) -> AccompanyView | None:
+        account = await HoyoAccount.get_or_none(id=state.account_id)
+        data = await cls.load_data(i, sid)
+        if account is None or data is None:
+            return None
+
+        locale = await get_locale(i)
+        cog = cast("Accompany | None", i.client.get_cog("Accompany"))
+        characters = (
+            None
+            if cog is None
+            else await cog.get_game_characters(
+                HB_GAME_TO_GPY_GAME[account.game], locale_to_hoyo_lang(locale)
+            )
+        )
+        character = next((c for c in characters or [] if c.info.role_id == state.role_id), None)
+        if characters is None or character is None:
+            return None
+
+        view = cls(
+            account=account,
+            characters=characters,
+            character=character,
+            is_supporter=state.is_supporter,
+            author=i.user,
+            locale=locale,
+            sid=sid,
+            state=state,
+        )
+        view._raw_details = data["details"]
+        view.details = None if view._raw_details is None else parse_details(view._raw_details)
+        view._rebuild()
+        return view
 
     async def _fetch_details(self) -> None:
         try:
-            self.details = await self.account.client.get_accompany_character_details(
-                topic_id=self.character.info.topic_id, lang=locale_to_hoyo_lang(self.locale)
+            self._raw_details = dict(
+                await self.account.client.get_accompany_character_details(
+                    topic_id=self.character.info.topic_id,
+                    lang=locale_to_hoyo_lang(self.locale),
+                    raw=True,
+                )
             )
+            self.details = parse_details(self._raw_details)
         except Exception as e:
             logger.debug(f"Failed to fetch accompany character details for {self.account}: {e}")
+            self._raw_details = None
             self.details = None
 
-        self.voice_lang = next(iter(self.details.voice_scripts), None) if self.details else None
-        self.voice_index = 0
-        self.voice_page_index = 0
+        self.state.voice_lang = (
+            next(iter(self.details.voice_scripts), None) if self.details else None
+        )
+        self.state.voice_index = 0
+        self.state.voice_page_index = 0
 
     def _rebuild(self) -> None:
         self.clear_items()
-        if self.overview:
+        if self.state.overview:
             self.add_item(
                 AccompanyOverviewContainer(
                     account=self.account,
                     characters=self.characters,
-                    page_index=self.overview_page_index,
-                    character_page_index=self.character_page_index,
+                    page_index=self.state.overview_page_index,
+                    character_page_index=self.state.character_page_index,
                     is_supporter=self.is_supporter,
                 )
             )
@@ -104,18 +186,20 @@ class AccompanyView(ui.LayoutView):
                 characters=self.characters,
                 character=self.character,
                 details=self.details,
-                voice_lang=self.voice_lang,
-                voice_index=self.voice_index,
-                voice_page_index=self.voice_page_index,
-                character_page_index=self.character_page_index,
+                voice_lang=self.state.voice_lang,
+                voice_index=self.state.voice_index,
+                voice_page_index=self.state.voice_page_index,
+                character_page_index=self.state.character_page_index,
                 is_supporter=self.is_supporter,
             )
         )
 
     async def start(self, i: Interaction) -> None:
-        if not self.overview:
+        if not self.state.overview:
             await self._fetch_details()
         self._rebuild()
+        await self.save_data(i, {"details": self._raw_details})
+        await self.save(i)
         self.message = await i.edit_original_response(view=self)
 
     async def update(self, i: Interaction, *, refetch: bool = False) -> None:
@@ -124,6 +208,7 @@ class AccompanyView(ui.LayoutView):
 
         if refetch:
             await self._fetch_details()
+            await self.save_data(i, {"details": self._raw_details})
         self._rebuild()
         self.message = await i.edit_original_response(view=self)
 
@@ -348,7 +433,9 @@ class AccompanyContainer(ui.Container["AccompanyView"]):
                     )
                 ),
                 accessory=AutoAccompanyToggleButton(
-                    current=account.accompany_checkin, disabled=not account.accompany_characters
+                    current=account.accompany_checkin,
+                    disabled=not account.accompany_characters,
+                    custom_id="accompany_auto_toggle",
                 ),
             ),
         )
@@ -380,21 +467,22 @@ class CharacterSwitchSelect(ui.PaginatorSelect["AccompanyView"]):
         super().__init__(
             options=options,
             placeholder=LocaleStr(key="accompany_view_character_select_placeholder"),
+            custom_id="accompany_character_switch",
         )
         self.page_index = page_index
         self.options = self.process_options()
 
     async def callback(self, i: Interaction) -> None:
         if "next_page" in self.values:
-            self.view.character_page_index += 1
+            self.view.state.character_page_index += 1
             await self.view.update(i)
             return
         if "prev_page" in self.values:
-            self.view.character_page_index -= 1
+            self.view.state.character_page_index -= 1
             await self.view.update(i)
             return
         if self.values[0] == OVERVIEW_VALUE:
-            self.view.overview = True
+            self.view.state.overview = True
             await self.view.update(i)
             return
 
@@ -403,7 +491,7 @@ class CharacterSwitchSelect(ui.PaginatorSelect["AccompanyView"]):
         if character is None:
             return
 
-        self.view.overview = False
+        self.view.state.overview = False
         self.view.character = character
         await self.view.update(i, refetch=True)
 
@@ -416,12 +504,13 @@ class VoiceLangSelect(ui.Select["AccompanyView"]):
                 for lang in langs[:25]
             ],
             placeholder=LocaleStr(key="accompany_voice_lang_select_placeholder"),
+            custom_id="accompany_voice_lang",
         )
 
     async def callback(self, i: Interaction) -> None:
-        self.view.voice_lang = self.values[0]
-        self.view.voice_index = 0
-        self.view.voice_page_index = 0
+        self.view.state.voice_lang = self.values[0]
+        self.view.state.voice_index = 0
+        self.view.state.voice_page_index = 0
         await self.view.update(i)
 
 
@@ -442,22 +531,24 @@ class VoiceLineSelect(ui.PaginatorSelect["AccompanyView"]):
             for index, line in enumerate(lines)
         ]
         super().__init__(
-            options=options, placeholder=LocaleStr(key="accompany_voice_line_select_placeholder")
+            options=options,
+            placeholder=LocaleStr(key="accompany_voice_line_select_placeholder"),
+            custom_id="accompany_voice_line",
         )
         self.page_index = page_index
         self.options = self.process_options()
 
     async def callback(self, i: Interaction) -> None:
         if "next_page" in self.values:
-            self.view.voice_page_index += 1
+            self.view.state.voice_page_index += 1
             await self.view.update(i)
             return
         if "prev_page" in self.values:
-            self.view.voice_page_index -= 1
+            self.view.state.voice_page_index -= 1
             await self.view.update(i)
             return
 
-        self.view.voice_index = int(self.values[0])
+        self.view.state.voice_index = int(self.values[0])
         await self.view.update(i)
 
 
@@ -470,6 +561,7 @@ class AccompanyNowButton(ui.Button["AccompanyView"]):
             label=LocaleStr(key="accompany_now_button_label"),
             style=discord.ButtonStyle.success,
             disabled=cant_accompany,
+            custom_id="accompany_now",
         )
 
     async def callback(self, i: Interaction) -> None:
@@ -493,6 +585,7 @@ class ReadPostsButton(ui.Button["AccompanyView"]):
             label=LocaleStr(key="accompany_read_button_label"),
             style=discord.ButtonStyle.primary,
             disabled=action is None or action.done,
+            custom_id="accompany_read",
         )
         self.details = details
 
@@ -524,7 +617,9 @@ class SetAccompanyCharacterButton(ui.Button["AccompanyView"]):
             label = LocaleStr(key="accompany_add_character_button_label")
             style, disabled = discord.ButtonStyle.primary, is_full
 
-        super().__init__(label=label, style=style, disabled=disabled)
+        super().__init__(
+            label=label, style=style, disabled=disabled, custom_id="accompany_set_character"
+        )
 
     async def callback(self, i: Interaction) -> None:
         account = self.view.account
@@ -546,7 +641,10 @@ class SetAccompanyCharacterButton(ui.Button["AccompanyView"]):
 
 class SponsorAddAccompanyCharacterButton(ui.Button["AccompanyView"]):
     def __init__(self) -> None:
-        super().__init__(label=LocaleStr(key="accompany_add_character_button_label"))
+        super().__init__(
+            label=LocaleStr(key="accompany_add_character_button_label"),
+            custom_id="accompany_sponsor_add_character",
+        )
 
     async def callback(self, _: Interaction) -> None:
         raise SponsorPerkError(
@@ -621,7 +719,9 @@ class AccompanyOverviewContainer(ui.DefaultContainer["AccompanyView"]):
                     )
                 ),
                 accessory=AutoAccompanyToggleButton(
-                    current=account.accompany_checkin, disabled=not account.accompany_characters
+                    current=account.accompany_checkin,
+                    disabled=not account.accompany_characters,
+                    custom_id="accompany_auto_toggle",
                 ),
             ),
             discord.ui.Separator(spacing=discord.SeparatorSpacing.large),
@@ -634,6 +734,7 @@ class AccompanyOverviewContainer(ui.DefaultContainer["AccompanyView"]):
                         key="page_footer", current_page=page_index + 1, total_pages=total_pages
                     ),
                     disabled=True,
+                    custom_id="accompany_overview_page",
                 ),
                 OverviewPageButton(delta=1, emoji=RIGHT, disabled=page_index >= total_pages - 1),
             ),
@@ -648,11 +749,16 @@ class AccompanyOverviewContainer(ui.DefaultContainer["AccompanyView"]):
 
 class OverviewPageButton(ui.Button["AccompanyView"]):
     def __init__(self, *, delta: int, emoji: str, disabled: bool) -> None:
-        super().__init__(emoji=emoji, style=discord.ButtonStyle.blurple, disabled=disabled)
+        super().__init__(
+            emoji=emoji,
+            style=discord.ButtonStyle.blurple,
+            disabled=disabled,
+            custom_id=f"accompany_overview_{'prev' if delta < 0 else 'next'}",
+        )
         self.delta = delta
 
     async def callback(self, i: Interaction) -> None:
-        self.view.overview_page_index += self.delta
+        self.view.state.overview_page_index += self.delta
         await self.view.update(i)
 
 
@@ -665,7 +771,11 @@ class AccompanyCharacterToggleButton(ui.EmojiToggleButton["AccompanyView"]):
         is_supporter: bool,
         is_full: bool,
     ) -> None:
-        super().__init__(current=current, disabled=not current and is_full)
+        super().__init__(
+            current=current,
+            disabled=not current and is_full,
+            custom_id=f"accompany_character_toggle_{character.info.role_id}",
+        )
         self.character = character
         self.is_supporter = is_supporter
 

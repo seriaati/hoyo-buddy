@@ -448,7 +448,7 @@ user_no_accounts_autocomplete_choice: Deze gebruiker heeft nog geen accounts
 view_card_button_label: Kaart
 view_dictionary_button_label: Woordenboek
 view_expired_description: "Dit menu is niet meer actief. Voer het commando opnieuw uit om een nieuw menu te krijgen."
-view_expired_title: "Menu verlopen"
+view_expired_title: Menu verlopen
 volume_selector_placeholder: Selecteer een volume om te lezen
 wave_button_label: "Wave {value}"
 weapon_level.modal.title: Wapenniveau invoeren
@@ -525,7 +525,7 @@ characters.sorter.mindscape_cinema: Mindscape Cinema
 characters.embed.filter_text: "{filter} Karakters"
 stats_command_description: Bekijk gameaccount-statistieken
 tears_of_themis: Tears of Themis
-petit_planet: "Petit Planet"
+petit_planet: Petit Planet
 honkai_suit_rarity: "Rang {rarity}"
 about_command.designers: Ontwerpers
 about_command.sponsors: Sponsors
@@ -728,9 +728,7 @@ leaderboard_not_found: Leaderboard niet gevonden
 currently_logged_in_as: "Je bent momenteel ingelogd als:"
 not_you_label: "Ben jij dat niet? Klik om in te loggen met een ander account"
 profile_show_substat_rolls: Toon substatsrolls
-profile_show_substat_rolls_desc: Geef weer hoeveel rolls bijdragen aan de uiteindelijke waarde van een substat.
 card_settings_substat_breakdown: Toon substatoverzicht
-card_settings_substat_breakdown_desc: Voeg een strook onder de kaart toe met het totaal van elke substat over alle uitrusting en hoe vaak deze is gerold.
 team_card_settings_embed_title: Teamkaartinstellingen Wijzigen
 team_card_settings_embed_description: "De teamkaartinstellingen worden gedeeld door verschillende games en accounts. Als je wijzigingen aanbrengt in sommige instellingen, worden deze mogelijk niet weergegeven op de kaart als ze niet worden ondersteund door het kaartsjabloon.\nAls je klaar bent, klik je op de groene knop in het bericht hierboven om de kaart opnieuw te tekenen."
 characters.filter.rarity.placeholder: Filter op zeldzaamheid...
@@ -788,11 +786,11 @@ mimo_auto_finish_and_claim_button_label: Taken automatisch afronden en punten cl
 mimo_auto_finish_and_claim_desc: Hoyo Buddy kan bepaalde taken automatisch voltooien en voor alle voltooide taken punten claimen.
 mimo_auto_buy_button_label: Beloningen automatisch kopen
 mimo_auto_buy_desc: "Hoyo Buddy koopt Primogems/Sterrenjades/Polychromen voor je wanneer ze op voorraad zijn."
-mimo_auto_buy.all: "Alle valuta-items"
-mimo_auto_buy.most_expensive: "Alleen het duurste item"
-mimo_auto_buy_snipe.title: "Direct kopen bij aanvulling"
+mimo_auto_buy.all: Alle valuta-items
+mimo_auto_buy.most_expensive: Alleen het duurste item
+mimo_auto_buy_snipe.title: Direct kopen bij aanvulling
 mimo_auto_buy_snipe.desc: "Primogems, Sterrenjades en Polychromen zijn snel uitverkocht. Als automatisch kopen aan staat, houdt Hoyo Buddy de winkel in de gaten en koopt ze zodra ze worden aangevuld, in plaats van te wachten op de volgende automatische aankoop. Alleen voor HoYoLAB-accounts."
-mimo_auto_buy_snipe.sponsor_perk_message: "Direct kopen bij aanvulling is een sponsorvoordeel."
+mimo_auto_buy_snipe.sponsor_perk_message: Direct kopen bij aanvulling is een sponsorvoordeel.
 mimo_cmd_desc: Traveling Mimo-evenementenbeheer
 mimo_view_shop_button_label: Winkel
 mimo_buy_item_select_placeholder: Selecteer een item om te kopen...
@@ -822,9 +820,9 @@ challenge_command_assault_desc: Genereer Deadly Assault-kaart
 gi_mimo_start_desc: "Stel eerst het Traveling Mimo-evenement in op [HoYoLAB]({url})"
 mimo_auto_draw_button_label: Automatische prijstrekking
 mimo_auto_draw_desc: "Hoyo Buddy trekt prijzen voor je met je punten."
-mimo_auto_draw.always: "Trekken wanneer mogelijk"
+mimo_auto_draw.always: Trekken wanneer mogelijk
 mimo_auto_draw.spare_only: "Alleen trekken met punten die automatisch kopen niet nodig heeft"
-mimo_auto_draw.sponsor_perk_message: "Punten bewaren voor automatisch kopen is een sponsorvoordeel."
+mimo_auto_draw.sponsor_perk_message: Punten bewaren voor automatisch kopen is een sponsorvoordeel.
 mimo_auto_draw_embed_desc: "Hoyo Buddy heeft de volgende items met {points} punten verloot.\nAls je hieronder cadeaucodes ziet, kun je deze handmatig inwisselen met </redeem>."
 mimo_point_history_page_footer: "Pagina {page}"
 dismissible_hsr_temp2_desc: "Je kunt nu het nieuwe Hoyo Buddy-sjabloon 2 gebruiken voor HSR-karakterkaarten. Selecteer deze in de kaartinstellingen. Het wordt aangeraden om horizontale afbeeldingen te gebruiken voor dit sjabloon."
@@ -906,7 +904,7 @@ accompany_set_character_button_label: Instellen als vergezelkarakter
 accompany_add_character_button_label: Toevoegen aan automatisch vergezellen
 accompany_remove_character_button_label: Verwijderen uit automatisch vergezellen
 accompany_now_button_label: Nu vergezellen
-accompany_read_button_label: "Artikelen lezen"
+accompany_read_button_label: Artikelen lezen
 accompany_view_character_select_placeholder: Selecteer een karakter om te bekijken
 user_settings_title: "Gebruikersinstellingen"
 user_settings_desc: "Instellingen hier zijn gekoppeld aan je Discord-account, ze gelden voor alle gameaccounts."
@@ -919,13 +917,6 @@ layout_view_edited: "Interactieve componenten zijn uitgeschakeld om systeembronn
 mimo_title: Traveling Mimo-instellingen
 mimo_minimum_point_label: Minimale punten om te behouden
 mimo_minimum_point_desc: "Automatisch kopen en automatische prijstrekking laten je punten nooit onder deze waarde zakken."
-mimo_point_saving.title: Punten sparen voor valuta (sponsorvoordeel)
-mimo_point_saving.desc: "Als automatisch kopen aan staat, houdt automatisch trekken genoeg punten over om Sterrenjades, Polychromen of Primogems te kopen wanneer ze weer worden aangevuld."
-mimo_point_saving.placeholder: Kies voor welke items je punten wilt sparen
-mimo_point_saving.all: Sparen voor alle valuta-items
-mimo_point_saving.most_expensive: Alleen sparen voor het duurste item
-mimo_point_saving.off: "Geen punten sparen"
-mimo_point_saving.sponsor_perk_message: Punten sparen voor valuta-items is een sponsorvoordeel.
 disable_all_button_label: Schakel alle meldingen uit
 apply_template_to_all_chars: Pas huidig sjabloon toe op alle personages
 apply_template_to_all_chars_desc: "Alle **toekomstige en huidige** personages zullen **{template}** gebruiken."
@@ -971,9 +962,9 @@ lunar_arcana_owned_count: "In bezit: ×{count}"
 lunar_arcana_card_locked: Nog niet verkregen
 custom_image_limit_error_title: Limiet voor aangepaste afbeeldingen bereikt
 custom_image_limit_error_message: "Je kunt maximaal {limit} aangepaste afbeeldingen per personage toevoegen. Sponsors kunnen er zoveel toevoegen als ze willen, gebruik </sponsor> voor meer informatie."
-account_limit_error_title: "Accountlimiet bereikt"
+account_limit_error_title: Accountlimiet bereikt
 account_limit_error_message: "Je kunt maximaal {limit} accounts toevoegen. Sponsors kunnen er zoveel toevoegen als ze willen, gebruik </sponsor> voor meer informatie.\n\nJe kunt nog steeds opnieuw inloggen om de cookies van al toegevoegde accounts te verversen."
-account_relogin_button_label: "Opnieuw inloggen"
+account_relogin_button_label: Opnieuw inloggen
 ai_image_limit_error_title: Dagelijkse limiet voor AI-afbeeldingen bereikt
 ai_image_limit_error_message: "Je kunt maximaal {limit} AI-afbeeldingen per dag genereren, de limiet wordt {reset_time} gereset. Sponsors kunnen er zoveel genereren als ze willen, gebruik </sponsor> voor meer informatie."
 supporter_command_desc: Bekijk sponsorvoordelen en je sponsorstatus
@@ -981,7 +972,7 @@ supporter_embed.title: Sponsorvoordelen
 supporter_embed.description: "Sponsors helpen Hoyo Buddy draaiende en in ontwikkeling te houden. Als dank krijgen ze deze voordelen:"
 supporter_embed.perk_auto_task_priority: "Hoogste prioriteit in wachtrijen voor automatische taken (dagelijks inchecken, code-inwisseling, mimo, enz.)"
 supporter_embed.perk_accounts: "Onbeperkt aantal accounts (gratis: {limit})"
-supporter_embed.perk_new_game_early_access: "Vroege toegang tot nieuw ondersteunde games"
+supporter_embed.perk_new_game_early_access: Vroege toegang tot nieuw ondersteunde games
 supporter_embed.perk_custom_images: "Onbeperkt aantal aangepaste afbeeldingen per personage (gratis: {limit})"
 supporter_embed.perk_animated_image: "Geanimeerde personagekunst op bouwkaarten (Genshin Impact, Honkai: Star Rail en Zenless Zone Zero)"
 supporter_embed.perk_animated_custom_images: "Upload je eigen GIF's, geanimeerde WEBP's en MP4's als geanimeerde personagekunst op bouw- en teamkaarten"
@@ -989,7 +980,7 @@ supporter_embed.perk_animated_team_card: "Geanimeerde personagekunst op teamkaar
 supporter_embed.perk_ai_images: "Onbeperkt AI-afbeeldingen genereren (gratis: {limit} per dag)"
 supporter_embed.perk_auto_gacha_import: Elke 6 uur automatisch gacha-logs importeren (Genshin Impact en Zenless Zone Zero)
 supporter_embed.perk_multi_accompany: "Automatisch tot {limit} karakters per account vergezellen (gratis: 1)"
-supporter_embed.perk_accompany_read: "Automatisch vergezellen leest ook karakterartikelen om de dagelijkse leestaak te voltooien voor extra vergezelpunten"
+supporter_embed.perk_accompany_read: Automatisch vergezellen leest ook karakterartikelen om de dagelijkse leestaak te voltooien voor extra vergezelpunten
 supporter_embed.perk_mimo: "Betere Traveling Mimo-automatisering: automatisch kopen pakt Primogems, Sterrenjades en Polychromen zodra ze weer worden aangevuld, taken en aankopen draaien elk uur (gratis: elke 4-5 uur), en automatisch trekken kan er punten voor sparen"
 supporter_embed.perk_discord_role: Sponsorrol in de Discord-server
 supporter_embed.perk_discord_channel: Toegang tot het kanaal voor sponsors in de Discord-server
@@ -1023,7 +1014,7 @@ diary_mora: Mora
 diary_primogem_sources: Primogembronnen
 diary_last_month: "Vorige maand: {amount}"
 diary_per_day: "{amount} per dag"
-diary_trailblaze_calendar: "Trailblaze Calendar"
-diary_stellar_jade: "Sterrenjade"
-diary_star_rail_pass: "Star Rail Pass"
-diary_stellar_jade_sources: "Sterrenjadebronnen"
+diary_trailblaze_calendar: Trailblaze Calendar
+diary_stellar_jade: Sterrenjade
+diary_star_rail_pass: Star Rail Pass
+diary_stellar_jade_sources: Sterrenjadebronnen

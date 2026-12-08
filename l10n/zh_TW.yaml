@@ -448,7 +448,7 @@ user_no_accounts_autocomplete_choice: 這位使用者沒有新增任何帳戶
 view_card_button_label: 卡片
 view_dictionary_button_label: 辭典
 view_expired_description: "此選單已失效，請重新使用指令以取得新的選單。"
-view_expired_title: "選單已過期"
+view_expired_title: 選單已過期
 volume_selector_placeholder: 選擇欲閱讀的章節
 wave_button_label: "第 {value} 波"
 weapon_level.modal.title: 輸入武器等級
@@ -525,7 +525,7 @@ characters.sorter.mindscape_cinema: 意象影畫
 characters.embed.filter_text: "{filter}角色"
 stats_command_description: 查看遊戲帳戶數據
 tears_of_themis: 未定事件簿
-petit_planet: "星布谷地"
+petit_planet: 星布谷地
 honkai_suit_rarity: "稀有度 {rarity}"
 about_command.designers: 設計師
 about_command.sponsors: 贊助者
@@ -728,9 +728,7 @@ leaderboard_not_found: 未能找到該排行榜
 currently_logged_in_as: "你目前登入的身份為:"
 not_you_label: "不是你嗎? 點擊以使用其他帳戶登入"
 profile_show_substat_rolls: 顯示副詞條檔次
-profile_show_substat_rolls_desc: 顯示有多少檔次數值貢獻給副詞條的最終數值。
 card_settings_substat_breakdown: 顯示副詞條明細
-card_settings_substat_breakdown_desc: 在卡片下方新增一欄，顯示每個副詞條在所有裝備上的總值及強化次數。
 team_card_settings_embed_title: 正在修改隊伍卡片設定
 team_card_settings_embed_description: "隊伍卡片設定在不同遊戲和帳戶之間共享，當卡片樣式不支援時，對某些設定所做的更改可能不會反映在卡片上。\n完成後，點擊上方訊息中的綠色按鈕即可重新繪製卡片。"
 characters.filter.rarity.placeholder: 篩選稀有度...
@@ -788,11 +786,11 @@ mimo_auto_finish_and_claim_button_label: 自動完成任務並領取積分
 mimo_auto_finish_and_claim_desc: Hoyo Buddy 能自動完成部份任務並領取所有已完成任務的積分。
 mimo_auto_buy_button_label: 自動購買獎勵
 mimo_auto_buy_desc: "原石/星瓊/菲林有貨時，Hoyo Buddy 會幫你購買。"
-mimo_auto_buy.all: "所有貨幣類獎勵"
-mimo_auto_buy.most_expensive: "只買最貴的獎勵"
-mimo_auto_buy_snipe.title: "補貨秒搶"
+mimo_auto_buy.all: 所有貨幣類獎勵
+mimo_auto_buy.most_expensive: 只買最貴的獎勵
+mimo_auto_buy_snipe.title: 補貨秒搶
 mimo_auto_buy_snipe.desc: "原石、星瓊和菲林很快就會售罄。開啟自動購買後，Hoyo Buddy 會持續關注商店，一補貨就立刻購買，不必等到下一次自動購買。僅適用於 HoYoLAB 帳戶。"
-mimo_auto_buy_snipe.sponsor_perk_message: "補貨秒搶是贊助者福利。"
+mimo_auto_buy_snipe.sponsor_perk_message: 補貨秒搶是贊助者福利。
 mimo_cmd_desc: 管理旅行 Mimo 活動
 mimo_view_shop_button_label: 商店
 mimo_buy_item_select_placeholder: 選擇一個要購買的商品…
@@ -822,9 +820,9 @@ challenge_command_assault_desc: 生成危局強襲戰卡片
 gi_mimo_start_desc: "請先於 [HoYoLAB]({url}) 將旅行 Mimo 活動設定完成"
 mimo_auto_draw_button_label: 自動抽獎
 mimo_auto_draw_desc: "Hoyo Buddy 會用你的積分幫你抽獎。"
-mimo_auto_draw.always: "有積分就抽獎"
+mimo_auto_draw.always: 有積分就抽獎
 mimo_auto_draw.spare_only: "只用自動購買用不到的積分抽獎"
-mimo_auto_draw.sponsor_perk_message: "為自動購買預留積分是贊助者福利。"
+mimo_auto_draw.sponsor_perk_message: 為自動購買預留積分是贊助者福利。
 mimo_auto_draw_embed_desc: "Hoyo Buddy 使用 {points} 點積分幫你抽獎並獲得了以下物品。\n如果下方有顯示禮物碼，請自行使用</redeem>兌換。"
 mimo_point_history_page_footer: "第 {page} 頁"
 dismissible_hsr_temp2_desc: "你現在可以使用 Hoyo Buddy 樣式 2 來生成星穹鐵道角色卡片，在「卡片設定」中設置。推薦使用橫向圖片。"
@@ -906,7 +904,7 @@ accompany_set_character_button_label: 設為陪伴角色
 accompany_add_character_button_label: 加入自動陪伴
 accompany_remove_character_button_label: 移出自動陪伴
 accompany_now_button_label: 立即陪伴
-accompany_read_button_label: "閱讀文章"
+accompany_read_button_label: 閱讀文章
 accompany_view_character_select_placeholder: 選擇要查看的角色
 user_settings_title: "使用者設定"
 user_settings_desc: "此處的設定與你的 Discord 帳戶關聯，適用於所有遊戲帳戶。"
@@ -919,13 +917,6 @@ layout_view_edited: "互動元件已被停用以節省系統資源，如果你�
 mimo_title: 旅行 Mimo 設定
 mimo_minimum_point_label: 保持的最低點數
 mimo_minimum_point_desc: "自動購買和自動抽獎都不會讓你的積分低於此數值。"
-mimo_point_saving.title: 為貨幣類獎勵存積分（贊助者福利）
-mimo_point_saving.desc: "開啟自動購買後，自動抽獎會預留足夠積分，以便星瓊、菲林或原石補貨時購買。"
-mimo_point_saving.placeholder: 選擇要為哪些獎勵存積分
-mimo_point_saving.all: 為所有貨幣類獎勵存積分
-mimo_point_saving.most_expensive: 只為最貴的獎勵存積分
-mimo_point_saving.off: "不存積分"
-mimo_point_saving.sponsor_perk_message: 為貨幣類獎勵存積分是贊助者福利。
 disable_all_button_label: 停用所有通知
 apply_template_to_all_chars: 將當前樣式套用至所有角色
 apply_template_to_all_chars_desc: "所有**未來和當前**的角色都將使用 **{template}**。"
@@ -971,9 +962,9 @@ lunar_arcana_owned_count: "擁有：×{count}"
 lunar_arcana_card_locked: 尚未獲得
 custom_image_limit_error_title: 已達自訂圖片數量上限
 custom_image_limit_error_message: "每個角色最多可新增 {limit} 張自訂圖片。贊助者則沒有數量限制，使用 </sponsor> 了解更多。"
-account_limit_error_title: "已達帳戶數量上限"
+account_limit_error_title: 已達帳戶數量上限
 account_limit_error_message: "你最多可以新增 {limit} 個帳戶。贊助者可新增的帳戶數量無上限，使用 </sponsor> 了解更多。\n\n你仍可以重新登入，以刷新已新增帳戶的 cookies。"
-account_relogin_button_label: "重新登入"
+account_relogin_button_label: 重新登入
 ai_image_limit_error_title: 已達每日 AI 圖片生成上限
 ai_image_limit_error_message: "每天最多可生成 {limit} 張 AI 圖片，上限將於 {reset_time} 重置。贊助者則沒有數量限制，使用 </sponsor> 了解更多。"
 supporter_command_desc: 查看贊助者福利及你的贊助者狀態
@@ -981,7 +972,7 @@ supporter_embed.title: 贊助者福利
 supporter_embed.description: "贊助者讓 Hoyo Buddy 得以持續運作和開發。為了表達感謝，贊助者可享有以下福利："
 supporter_embed.perk_auto_task_priority: "自動任務佇列的最高優先順序（每日簽到、兌換碼兌換、旅行 Mimo 等）"
 supporter_embed.perk_accounts: "帳戶數量無上限（免費：{limit} 個）"
-supporter_embed.perk_new_game_early_access: "搶先使用新支援的遊戲"
+supporter_embed.perk_new_game_early_access: 搶先使用新支援的遊戲
 supporter_embed.perk_custom_images: "每個角色的自訂圖片數量無上限（免費：{limit} 張）"
 supporter_embed.perk_animated_image: "面板卡片上的角色動態立繪（原神、崩壞：星穹鐵道和絕區零）"
 supporter_embed.perk_animated_custom_images: "上傳你自己的 GIF、動態 WEBP 和 MP4，作為面板卡片和隊伍卡片上的角色動態立繪"
@@ -989,7 +980,7 @@ supporter_embed.perk_animated_team_card: "隊伍卡片上的角色動態立繪�
 supporter_embed.perk_ai_images: "AI 圖片生成數量無上限（免費：每天 {limit} 張）"
 supporter_embed.perk_auto_gacha_import: 每 6 小時自動導入抽卡紀錄（原神和絕區零）
 supporter_embed.perk_multi_accompany: "每個帳戶最多自動陪伴 {limit} 個角色（免費：1 個）"
-supporter_embed.perk_accompany_read: "自動陪伴時還會閱讀角色文章，完成每日閱讀任務以獲得額外陪伴值"
+supporter_embed.perk_accompany_read: 自動陪伴時還會閱讀角色文章，完成每日閱讀任務以獲得額外陪伴值
 supporter_embed.perk_mimo: "更強的旅行 Mimo 自動化：原石、星瓊和菲林一補貨就自動購買，任務和購買每小時執行一次（免費：每 4-5 小時），自動抽獎還可為它們存積分"
 supporter_embed.perk_discord_role: Discord 伺服器中的贊助者身分組
 supporter_embed.perk_discord_channel: 可進入 Discord 伺服器中的贊助者專屬頻道
@@ -1023,7 +1014,7 @@ diary_mora: 摩拉
 diary_primogem_sources: 原石來源
 diary_last_month: "上月：{amount}"
 diary_per_day: "每天 {amount}"
-diary_trailblaze_calendar: "開拓曆"
-diary_stellar_jade: "星瓊"
-diary_star_rail_pass: "星軌通票"
-diary_stellar_jade_sources: "星瓊來源"
+diary_trailblaze_calendar: 開拓曆
+diary_stellar_jade: 星瓊
+diary_star_rail_pass: 星軌通票
+diary_stellar_jade_sources: 星瓊來源

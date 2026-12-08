@@ -448,7 +448,7 @@ user_no_accounts_autocomplete_choice: 해당 사용자는 아직 등록된 계�
 view_card_button_label: 카드
 view_dictionary_button_label: 용어 사전
 view_expired_description: "이 메뉴는 더 이상 사용할 수 없습니다. 명령어를 다시 실행하여 새 메뉴를 열어 주세요."
-view_expired_title: "메뉴 만료"
+view_expired_title: 메뉴 만료
 volume_selector_placeholder: 열람할 권 선택
 wave_button_label: "웨이브 {value}"
 weapon_level.modal.title: 무기 레벨 입력
@@ -525,7 +525,7 @@ characters.sorter.mindscape_cinema: 형상 시네마
 characters.embed.filter_text: "{filter} 캐릭터"
 stats_command_description: 계정 통계 보기
 tears_of_themis: 미해결사건부
-petit_planet: "쁘띠플래닛"
+petit_planet: 쁘띠플래닛
 honkai_suit_rarity: "랭크 {rarity}"
 about_command.designers: 디자이너
 about_command.sponsors: 후원자
@@ -728,9 +728,7 @@ leaderboard_not_found: 리더보드가 없습니다
 currently_logged_in_as: "현재 로그인된 계정:"
 not_you_label: "다른 계정으로 로그인하려면 클릭하세요"
 profile_show_substat_rolls: 서브 스탯 수치 확인
-profile_show_substat_rolls_desc: 서브 스탯 최종 수치에 기여한 롤 수 표시
 card_settings_substat_breakdown: 서브 스탯 상세 표시
-card_settings_substat_breakdown_desc: 카드 아래에 모든 장비의 서브 스탯별 합계와 강화 횟수를 보여 주는 띠를 추가합니다.
 team_card_settings_embed_title: 팀 카드 설정 편집
 team_card_settings_embed_description: "팀 카드 설정은 모든 게임과 계정에서 공유됩니다. 카드 템플릿이 지원하지 않는 설정은 적용되지 않을 수 있습니다. \n설정을 완료하면 위 메시지에 있는 녹색 버튼을 클릭해 카드를 다시 그리세요."
 characters.filter.rarity.placeholder: 등급별 필터…
@@ -788,11 +786,11 @@ mimo_auto_finish_and_claim_button_label: 임무 자동 완료 및 포인트 수�
 mimo_auto_finish_and_claim_desc: "호요 버디는 일부 임무를 자동 완료하고, 완료된 모든 임무의 포인트를 자동으로 수령합니다."
 mimo_auto_buy_button_label: 보상 자동 구매
 mimo_auto_buy_desc: "원석, 성옥, 폴리크롬이 재고가 있을 때 호요 버디가 대신 구매합니다."
-mimo_auto_buy.all: "모든 재화 아이템"
-mimo_auto_buy.most_expensive: "가장 비싼 아이템만"
-mimo_auto_buy_snipe.title: "재입고 즉시 구매"
+mimo_auto_buy.all: 모든 재화 아이템
+mimo_auto_buy.most_expensive: 가장 비싼 아이템만
+mimo_auto_buy_snipe.title: 재입고 즉시 구매
 mimo_auto_buy_snipe.desc: "원석, 성옥, 폴리크롬은 금방 품절됩니다. 자동 구매가 켜져 있으면 호요 버디가 상점을 지켜보다가, 다음 자동 구매를 기다리지 않고 재입고되는 즉시 구매합니다. HoYoLAB 계정에서만 사용할 수 있습니다."
-mimo_auto_buy_snipe.sponsor_perk_message: "재입고 즉시 구매는 후원자 혜택입니다."
+mimo_auto_buy_snipe.sponsor_perk_message: 재입고 즉시 구매는 후원자 혜택입니다.
 mimo_cmd_desc: Mimo의 여행 이벤트 관리
 mimo_view_shop_button_label: 상점
 mimo_buy_item_select_placeholder: 구매할 아이템을 선택하세요...
@@ -822,9 +820,9 @@ challenge_command_assault_desc: "[치명적 강습] 기록 카드 생성"
 gi_mimo_start_desc: "먼저 [HoYoLAB]({url})에 접속하여 「Mimo의 여행」 이벤트 설정을 완료해 주시기 바랍니다."
 mimo_auto_draw_button_label: 이벤트 자동 응모
 mimo_auto_draw_desc: "호요 버디가 보유 포인트로 이벤트 응모를 대신 진행합니다."
-mimo_auto_draw.always: "가능할 때마다 응모"
+mimo_auto_draw.always: 가능할 때마다 응모
 mimo_auto_draw.spare_only: "자동 구매에 필요 없는 포인트로만 응모"
-mimo_auto_draw.sponsor_perk_message: "자동 구매용 포인트 남겨 두기는 후원자 혜택입니다."
+mimo_auto_draw.sponsor_perk_message: 자동 구매용 포인트 남겨 두기는 후원자 혜택입니다.
 mimo_auto_draw_embed_desc: "호요 버디가 {points} 포인트를 소모하여 다음 전리품을 획득했습니다.\n하단에 교환 코드가 표시될 경우, </redeem>를 통해 수동으로 보상을 수령해 주시기 바랍니다."
 mimo_point_history_page_footer: "페이지 {page}"
 dismissible_hsr_temp2_desc: "[붕괴: 스타레일] 캐릭터 기록 카드에 신규 [호요 버디 템플릿 2]가 추가되었습니다. 카드 설정 메뉴에서 해당 기능을 활성화할 수 있으며, 최적의 출력을 위해 가로형 이미지 사용을 권장합니다."
@@ -906,7 +904,7 @@ accompany_set_character_button_label: 동행 캐릭터로 설정
 accompany_add_character_button_label: 자동 동행에 추가
 accompany_remove_character_button_label: 자동 동행에서 제거
 accompany_now_button_label: 지금 동행하기
-accompany_read_button_label: "게시글 읽기"
+accompany_read_button_label: 게시글 읽기
 accompany_view_character_select_placeholder: 조회할 캐릭터 선택
 user_settings_title: "유저 설정"
 user_settings_desc: "이 설정은 Discord 계정과 연동되며, 모든 게임 계정에 적용됩니다."
@@ -919,13 +917,6 @@ layout_view_edited: "시스템 리소스를 절약하기 위해 **버튼과 선�
 mimo_title: Mimo의 여행 설정
 mimo_minimum_point_label: 등급 유지 최소 포인트
 mimo_minimum_point_desc: "자동 구매와 이벤트 자동 응모는 보유 포인트가 이 값 미만이 되도록 사용하지 않습니다."
-mimo_point_saving.title: 재화 구매용 포인트 모으기(후원자 혜택)
-mimo_point_saving.desc: "자동 구매가 켜져 있으면, 이벤트 자동 응모 시 성옥, 폴리크롬, 원석이 재입고될 때 구매할 수 있을 만큼 포인트를 남겨 둡니다."
-mimo_point_saving.placeholder: 포인트를 모아 둘 아이템 선택
-mimo_point_saving.all: 모든 재화 아이템용으로 모으기
-mimo_point_saving.most_expensive: 가장 비싼 아이템용으로만 모으기
-mimo_point_saving.off: "포인트 모으지 않기"
-mimo_point_saving.sponsor_perk_message: 재화 아이템용 포인트 모으기는 후원자 혜택입니다.
 disable_all_button_label: 모든알림 비활성화
 apply_template_to_all_chars: 전체 캐릭터에 현재 템플릿 일괄 적용
 apply_template_to_all_chars_desc: "현재 및 향후 추가되는 모든 캐릭터에 {template} 템플릿이 적용됩니다."
@@ -971,9 +962,9 @@ lunar_arcana_owned_count: "보유: ×{count}"
 lunar_arcana_card_locked: 미획득
 custom_image_limit_error_title: 커스텀 이미지 한도에 도달했습니다
 custom_image_limit_error_message: "캐릭터당 커스텀 이미지는 최대 {limit}개까지 추가할 수 있습니다. 후원자는 제한 없이 추가할 수 있으며, 자세한 내용은 </sponsor> 명령어로 확인하세요."
-account_limit_error_title: "계정 개수 제한에 도달함"
+account_limit_error_title: 계정 개수 제한에 도달함
 account_limit_error_message: "계정은 최대 {limit}개까지 추가할 수 있습니다. 후원자는 개수 제한 없이 추가할 수 있으며, 자세한 내용은 </sponsor>에서 확인하세요.\n\n이미 추가한 계정의 쿠키값을 새로고침하기 위해 다시 로그인하는 것은 계속 가능합니다."
-account_relogin_button_label: "다시 로그인"
+account_relogin_button_label: 다시 로그인
 ai_image_limit_error_title: 일일 AI 이미지 한도에 도달했습니다
 ai_image_limit_error_message: "AI 이미지는 하루에 최대 {limit}개까지 생성할 수 있으며, 한도는 {reset_time} 초기화됩니다. 후원자는 제한 없이 생성할 수 있으며, 자세한 내용은 </sponsor> 명령어로 확인하세요."
 supporter_command_desc: 후원자 혜택 및 내 후원자 상태 보기
@@ -981,7 +972,7 @@ supporter_embed.title: 후원자 혜택
 supporter_embed.description: "후원자분들 덕분에 Hoyo Buddy가 계속 운영되고 개발될 수 있습니다. 감사의 표시로 다음 혜택을 드립니다."
 supporter_embed.perk_auto_task_priority: "자동 작업 대기열 최우선 처리(일일 출석체크, 리딤코드 교환, Mimo의 여행 등)"
 supporter_embed.perk_accounts: "계정 무제한(무료: {limit}개)"
-supporter_embed.perk_new_game_early_access: "새로 지원하는 게임 미리 이용"
+supporter_embed.perk_new_game_early_access: 새로 지원하는 게임 미리 이용
 supporter_embed.perk_custom_images: "캐릭터당 커스텀 이미지 무제한(무료: {limit}개)"
 supporter_embed.perk_animated_image: "빌드 카드에 캐릭터의 움직이는 일러스트 적용(원신, 붕괴: 스타레일, 젠레스 존 제로)"
 supporter_embed.perk_animated_custom_images: "직접 업로드한 GIF, 움직이는 WEBP, MP4를 빌드 카드와 팀 카드의 움직이는 캐릭터 일러스트로 사용"
@@ -989,7 +980,7 @@ supporter_embed.perk_animated_team_card: "팀 카드에 캐릭터의 움직이�
 supporter_embed.perk_ai_images: "AI 이미지 무제한 생성(무료: 하루 {limit}개)"
 supporter_embed.perk_auto_gacha_import: "6시간마다 가챠 기록 자동 가져오기(원신, 젠레스 존 제로)"
 supporter_embed.perk_multi_accompany: "계정당 최대 {limit}명의 캐릭터와 자동 동행(무료: 1명)"
-supporter_embed.perk_accompany_read: "자동 동행 시 캐릭터 게시글도 읽어 일일 읽기 임무를 완료하고 추가 동행 포인트 획득"
+supporter_embed.perk_accompany_read: 자동 동행 시 캐릭터 게시글도 읽어 일일 읽기 임무를 완료하고 추가 동행 포인트 획득
 supporter_embed.perk_mimo: "Mimo의 여행 자동화 강화: 자동 구매가 원석, 성옥, 폴리크롬이 재입고되는 즉시 구매하고, 임무와 구매는 1시간마다 실행되며(무료: 4~5시간마다), 이벤트 자동 응모 시 이를 위한 포인트를 남겨 둘 수 있습니다"
 supporter_embed.perk_discord_role: Discord 서버의 스폰서 역할
 supporter_embed.perk_discord_channel: Discord 서버의 스폰서 전용 채널 이용
@@ -1023,7 +1014,7 @@ diary_mora: 모라
 diary_primogem_sources: 원석 수입 구성
 diary_last_month: "지난달: {amount}"
 diary_per_day: "하루 {amount}"
-diary_trailblaze_calendar: "개척력"
-diary_stellar_jade: "성옥"
-diary_star_rail_pass: "별의 궤도 티켓"
-diary_stellar_jade_sources: "성옥 수입 구성"
+diary_trailblaze_calendar: 개척력
+diary_stellar_jade: 성옥
+diary_star_rail_pass: 별의 궤도 티켓
+diary_stellar_jade_sources: 성옥 수입 구성

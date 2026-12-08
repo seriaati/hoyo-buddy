@@ -775,6 +775,7 @@ show_playstyle_button_label: Playstyle
 show_synergy_button_label: Synergies
 characters_per_page_modal_title: Characters per page
 characters_per_page_num_label: Number
+characters_per_page_button_label: "Characters per page ({num})"
 card_settings_hl_substat_select_placeholder: Select substats to highlight...
 too_many_requests_error_banner_msg: "Too many requests, try again later. Click the button on the right for more details."
 mimo_task_status_claimable: Claimable

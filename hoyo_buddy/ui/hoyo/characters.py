@@ -803,7 +803,10 @@ class CharactersView(LayoutPaginatorView[CharactersState]):
     def _add_items(self) -> None:
         if self.filters.show_bangboos:
             self.rows = [
-                [CharactersPerPageButton(), BangbooViewButton(show_bangboos=True)],
+                [
+                    CharactersPerPageButton(self.filters.characters_per_page),
+                    BangbooViewButton(show_bangboos=True),
+                ],
                 [ToggleUIButton()],
             ]
             return
@@ -853,7 +856,10 @@ class CharactersView(LayoutPaginatorView[CharactersState]):
             toggles.append(ShowOwnedOnly(current_toggle=self.filters.show_owned_only))
         toggles.append(ShowMaxLevelOnly(current_toggle=self.filters.show_max_level_only))
 
-        first_row: list[Button | Select] = [*filter_buttons, CharactersPerPageButton()]
+        first_row: list[Button | Select] = [
+            *filter_buttons,
+            CharactersPerPageButton(self.filters.characters_per_page),
+        ]
         if self.game is Game.ZZZ:
             first_row.append(BangbooViewButton(show_bangboos=False))
 
@@ -1260,9 +1266,9 @@ class CharactersPerPageModal(Modal):
 
 
 class CharactersPerPageButton(Button[CharactersView]):
-    def __init__(self) -> None:
+    def __init__(self, current_num: int) -> None:
         super().__init__(
-            label=LocaleStr(key="characters_per_page_modal_title"),
+            label=LocaleStr(key="characters_per_page_button_label", num=current_num),
             style=ButtonStyle.blurple,
             custom_id="characters_per_page",
             row=1,

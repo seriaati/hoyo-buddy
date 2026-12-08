@@ -787,7 +787,7 @@ mimo_info_embed_desc: "Đây là một sự kiện vĩnh viễn bởi Hoyoverse,
 mimo_auto_finish_and_claim_button_label: Tự động hoàn thành nhiệm vụ và nhận điểm
 mimo_auto_finish_and_claim_desc: Hoyo Buddy có thể tự động hoàn thành một số nhiệm vụ và nhận điểm của những nhiêm vụ đã hoàn thành.
 mimo_auto_buy_button_label: Tự động mua quà
-mimo_auto_buy_desc: "Hoyo Buddy sẽ cố gắng mua Nguyên Thạch/Ngọc Ánh Sao/Film Màu khi có thể, và không cố gắng tiết kiệm điểm."
+mimo_auto_buy_desc: "Hoyo Buddy sẽ mua Nguyên Thạch/Ngọc Ánh Sao/Film Màu cho bạn khi còn hàng."
 mimo_auto_buy.all: "Tất cả vật phẩm tiền tệ"
 mimo_auto_buy.most_expensive: "Chỉ vật phẩm đắt nhất"
 mimo_auto_buy_snipe.title: "Săn hàng ngay khi mở bán lại"
@@ -821,7 +821,7 @@ zzz_deadly_assault: Tập Kích Nguy Cấp
 challenge_command_assault_desc: Tạo thẻ Tập Kích Nguy Cấp
 gi_mimo_start_desc: "Vui lòng thiết lập sự kiện Mimo Du Lịch trên [HoYoLAB]({url}) trước"
 mimo_auto_draw_button_label: Tự động rút thưởng
-mimo_auto_draw_desc: "Hoyo Buddy sẽ tự động đổi thường cho bạn khi nào có thể; nếu tự động mua và tự động rút thưởng đều bật, bot sẽ cố gắng mua trước và rút thưởng nếu không có đủ điểm"
+mimo_auto_draw_desc: "Hoyo Buddy sẽ dùng điểm của bạn để rút thưởng giúp bạn."
 mimo_auto_draw.always: "Rút thưởng bất cứ khi nào có thể"
 mimo_auto_draw.spare_only: "Chỉ rút thưởng bằng điểm mà tự động mua không cần đến"
 mimo_auto_draw.sponsor_perk_message: "Giữ điểm cho tự động mua là đặc quyền nhà tài trợ."
@@ -890,7 +890,7 @@ accompany_character_select_placeholder: Hãy chọn một nhân vật để ghé
 accompany_characters_select_placeholder: "Chọn tối đa {limit} nhân vật để ghé thăm"
 accompany_cmd_desc: Xem các nhân vật ghé thăm của HoYoLAB và thiết lập nhân vật của riêng bạn.
 accompany_cmd_character_param_name: nhân-vật
-accompany_cmd_character_param_desc: "Nhân vật để hiển thị, mặc định là nhân vật đầu tiên có sẵn."
+accompany_cmd_character_param_desc: "Nhân vật để xem, mặc định là tổng quan tất cả nhân vật"
 accompany_videos_label: Video
 accompany_header_stats: "{posts} bài đăng · {fan_arts} fan art"
 accompany_header_members: "{members} người dùng"
@@ -914,11 +914,11 @@ dark_theme_desc: "Chủ đề tối\nLàm cho infographic sử dụng bảng mà
 language_desc: "Ngôn ngữ\nHoyo Buddy sẽ trả lời bạn bằng ngôn ngữ này. Một số văn bản có thể vẫn bằng tiếng Anh, xem [FAQ](:docs/FAQ:) để biết tại sao."
 language_select_placeholder: Chọn một ngôn ngữ
 settings_dyk_desc: "Tin nhắn \"Bạn có biết?\"\nHiển thị các mẹo hữu ích ngẫu nhiên khi bạn sử dụng các lệnh bot."
-settings_show_uid_desc: "Hiển thị UID\nHiển thị UID của bạn trên thẻ </profile> và thẻ thử thách."
+settings_show_uid_desc: "Hiển thị UID\nHiển thị đầy đủ UID của bạn trong kết quả lệnh, kể cả khi người khác xem tài khoản của bạn. Khi tắt, một phần UID sẽ bị ẩn."
 layout_view_edited: "Các thành phần tương tác đã bị vô hiệu hóa để tiết kiệm tài nguyên hệ thống, chạy lại lệnh nếu bạn muốn sử dụng chúng."
 mimo_title: Cài đặt Mimo Du Lịch
 mimo_minimum_point_label: Điểm tối thiểu cần giữ
-mimo_minimum_point_desc: "Khi tự động rút thưởng, Hoyo Buddy sẽ đảm bảo điểm của bạn luôn trên giá trị này, đặt thành 0 để rút bất cứ khi nào có thể."
+mimo_minimum_point_desc: "Tự động mua và tự động rút thưởng sẽ không bao giờ dùng điểm khiến điểm của bạn thấp hơn giá trị này."
 mimo_point_saving.title: Tiết kiệm điểm cho tiền tệ (đặc quyền nhà tài trợ)
 mimo_point_saving.desc: "Khi bật tự động mua, tự động rút thưởng sẽ giữ đủ điểm để mua Ngọc Ánh Sao, Film Màu hoặc Nguyên Thạch khi chúng được mở bán lại."
 mimo_point_saving.placeholder: Chọn vật phẩm cần tiết kiệm điểm để mua
@@ -990,7 +990,7 @@ supporter_embed.perk_ai_images: "Không giới hạn số lần tạo ảnh AI (
 supporter_embed.perk_auto_gacha_import: Tự động nhập nhật ký gacha mỗi 6 giờ (Genshin Impact và Zenless Zone Zero)
 supporter_embed.perk_multi_accompany: "Tự động ghé thăm tối đa {limit} nhân vật mỗi tài khoản (miễn phí: 1)"
 supporter_embed.perk_accompany_read: "Tự động ghé thăm còn đọc bài viết về nhân vật để hoàn thành nhiệm vụ đọc hằng ngày, nhận thêm điểm ghé thăm"
-supporter_embed.perk_mimo: "Tự động hóa Mimo Du Lịch tốt hơn: tự động mua sẽ mua ngay Ngọc Ánh Sao và Film Màu khi vừa mở bán lại, nhiệm vụ và lượt mua chạy mỗi giờ (miễn phí: mỗi 4-5 giờ), và tự động rút thưởng có thể giữ lại điểm để mua chúng"
+supporter_embed.perk_mimo: "Tự động hóa Mimo Du Lịch tốt hơn: tự động mua sẽ mua ngay Nguyên Thạch, Ngọc Ánh Sao và Film Màu khi vừa mở bán lại, nhiệm vụ và lượt mua chạy mỗi giờ (miễn phí: mỗi 4-5 giờ), và tự động rút thưởng có thể giữ lại điểm để mua chúng"
 supporter_embed.perk_discord_role: Vai trò Sponsor trong máy chủ Discord
 supporter_embed.perk_discord_channel: Quyền truy cập kênh dành riêng cho Sponsor trong máy chủ Discord
 supporter_embed.how_to: "Ủng hộ bất kỳ số tiền nào, hằng tháng hoặc một lần, để trở thành nhà tài trợ. Bạn sẽ là nhà tài trợ mãi mãi, kể cả sau khi ngừng ủng hộ."

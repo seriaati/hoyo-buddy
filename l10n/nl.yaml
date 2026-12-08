@@ -787,7 +787,7 @@ mimo_info_embed_desc: "Dit is een permanent evenement van Hoyoverse, waar je tak
 mimo_auto_finish_and_claim_button_label: Taken automatisch afronden en punten claimen
 mimo_auto_finish_and_claim_desc: Hoyo Buddy kan bepaalde taken automatisch voltooien en voor alle voltooide taken punten claimen.
 mimo_auto_buy_button_label: Beloningen automatisch kopen
-mimo_auto_buy_desc: "Hoyo Buddy koopt Primogems/Sterrenjades/Polychromen wanneer mogelijk. Het zal niet proberen punten te sparen!"
+mimo_auto_buy_desc: "Hoyo Buddy koopt Primogems/Sterrenjades/Polychromen voor je wanneer ze op voorraad zijn."
 mimo_auto_buy.all: "Alle valuta-items"
 mimo_auto_buy.most_expensive: "Alleen het duurste item"
 mimo_auto_buy_snipe.title: "Direct kopen bij aanvulling"
@@ -821,7 +821,7 @@ zzz_deadly_assault: Deadly Assault
 challenge_command_assault_desc: Genereer Deadly Assault-kaart
 gi_mimo_start_desc: "Stel eerst het Traveling Mimo-evenement in op [HoYoLAB]({url})"
 mimo_auto_draw_button_label: Automatische prijstrekking
-mimo_auto_draw_desc: "Hoyo Buddy zal prijzen voor je trekken wanneer dat mogelijk is. Als zowel automatisch kopen als automatisch prijzen trekken zijn ingeschakeld, zal hij eerst proberen te kopen en alleen prijzen trekken als er niet genoeg punten zijn om iets te kopen."
+mimo_auto_draw_desc: "Hoyo Buddy trekt prijzen voor je met je punten."
 mimo_auto_draw.always: "Trekken wanneer mogelijk"
 mimo_auto_draw.spare_only: "Alleen trekken met punten die automatisch kopen niet nodig heeft"
 mimo_auto_draw.sponsor_perk_message: "Punten bewaren voor automatisch kopen is een sponsorvoordeel."
@@ -890,7 +890,7 @@ accompany_character_select_placeholder: Selecteer een karakter om te vergezellen
 accompany_characters_select_placeholder: "Selecteer tot {limit} karakters om te vergezellen"
 accompany_cmd_desc: Bekijk HoYoLAB-vergezelkarakters en stel de jouwe in
 accompany_cmd_character_param_name: karakter
-accompany_cmd_character_param_desc: "Karakter om te bekijken, standaard het eerste beschikbare"
+accompany_cmd_character_param_desc: "Karakter om te bekijken, standaard het overzicht van alle karakters"
 accompany_videos_label: Video's
 accompany_header_stats: "{posts} berichten · {fan_arts} fanarts"
 accompany_header_members: "{members} leden"
@@ -914,11 +914,11 @@ dark_theme_desc: "Donker thema\nLaat infographics een donker kleurenschema gebru
 language_desc: "Taal\nHoyo Buddy zal in deze taal op je reageren. Sommige teksten kunnen nog steeds in het Engels zijn, zie [FAQ](:docs/FAQ:) voor meer informatie."
 language_select_placeholder: Selecteer een taal
 settings_dyk_desc: "\"Wist je dat?\"-berichten\nToon willekeurige nuttige tips wanneer je botcommando's gebruikt."
-settings_show_uid_desc: "Toon UID\nToon je UID op </profile>-kaarten en uitdagingskaarten."
+settings_show_uid_desc: "Toon UID\nToon je volledige UID in de resultaten van commando's, ook wanneer anderen je accounts bekijken. Als dit uit staat, wordt een deel ervan verborgen."
 layout_view_edited: "Interactieve componenten zijn uitgeschakeld om systeembronnen te besparen, voer het commando opnieuw uit als je ze wilt gebruiken."
 mimo_title: Traveling Mimo-instellingen
 mimo_minimum_point_label: Minimale punten om te behouden
-mimo_minimum_point_desc: "Bij automatisch trekken zorgt Hoyo Buddy ervoor dat je punten boven deze waarde blijven. Stel in op 0 om te trekken wanneer mogelijk."
+mimo_minimum_point_desc: "Automatisch kopen en automatische prijstrekking laten je punten nooit onder deze waarde zakken."
 mimo_point_saving.title: Punten sparen voor valuta (sponsorvoordeel)
 mimo_point_saving.desc: "Als automatisch kopen aan staat, houdt automatisch trekken genoeg punten over om Sterrenjades, Polychromen of Primogems te kopen wanneer ze weer worden aangevuld."
 mimo_point_saving.placeholder: Kies voor welke items je punten wilt sparen
@@ -990,7 +990,7 @@ supporter_embed.perk_ai_images: "Onbeperkt AI-afbeeldingen genereren (gratis: {l
 supporter_embed.perk_auto_gacha_import: Elke 6 uur automatisch gacha-logs importeren (Genshin Impact en Zenless Zone Zero)
 supporter_embed.perk_multi_accompany: "Automatisch tot {limit} karakters per account vergezellen (gratis: 1)"
 supporter_embed.perk_accompany_read: "Automatisch vergezellen leest ook karakterartikelen om de dagelijkse leestaak te voltooien voor extra vergezelpunten"
-supporter_embed.perk_mimo: "Betere Traveling Mimo-automatisering: automatisch kopen pakt Sterrenjades en Polychromen zodra ze weer worden aangevuld, taken en aankopen draaien elk uur (gratis: elke 4-5 uur), en automatisch trekken kan er punten voor sparen"
+supporter_embed.perk_mimo: "Betere Traveling Mimo-automatisering: automatisch kopen pakt Primogems, Sterrenjades en Polychromen zodra ze weer worden aangevuld, taken en aankopen draaien elk uur (gratis: elke 4-5 uur), en automatisch trekken kan er punten voor sparen"
 supporter_embed.perk_discord_role: Sponsorrol in de Discord-server
 supporter_embed.perk_discord_channel: Toegang tot het kanaal voor sponsors in de Discord-server
 supporter_embed.how_to: "Doneer elk bedrag, maandelijks of eenmalig, om sponsor te worden. Je blijft voor altijd sponsor, ook nadat je donatie is gestopt."

@@ -787,7 +787,7 @@ mimo_info_embed_desc: "Este es un evento permanente de Hoyoverse, donde puedes c
 mimo_auto_finish_and_claim_button_label: Finalizar tareas automáticamente y reclamar puntos
 mimo_auto_finish_and_claim_desc: Hoyo Buddy puede finalizar ciertas tareas y reclamar puntos de todas las tareas completadas automáticamente.
 mimo_auto_buy_button_label: Compra automática de recompensas
-mimo_auto_buy_desc: "Hoyo Buddy comprará protogemas/jades estelares/películas siempre que sea posible, ¡no intentará ahorrar puntos!"
+mimo_auto_buy_desc: "Hoyo Buddy comprará protogemas/jades estelares/películas por ti cuando haya existencias."
 mimo_auto_buy.all: "Todas las monedas"
 mimo_auto_buy.most_expensive: "Solo el ítem más caro"
 mimo_auto_buy_snipe.title: "Compra instantánea al reponerse"
@@ -821,7 +821,7 @@ zzz_deadly_assault: " Incursión arriesgada"
 challenge_command_assault_desc: Generar tarjeta de Incursión arriesgada
 gi_mimo_start_desc: "Por favor, primero configura a Mimo Viajero en [HoYoLAB]({url})"
 mimo_auto_draw_button_label: Sorteo automático
-mimo_auto_draw_desc: "Hoyo Buddy sacará premios para ti siempre que sea posible; si tanto la compra automática como el sorteo automático están habilitados, intentará comprar primero y luego sacar premios si no hay suficientes puntos para comprar."
+mimo_auto_draw_desc: "Hoyo Buddy participará en sorteos por ti con tus puntos."
 mimo_auto_draw.always: "Participar siempre que sea posible"
 mimo_auto_draw.spare_only: "Participar solo con los puntos que la compra automática no necesite"
 mimo_auto_draw.sponsor_perk_message: "Reservar puntos para la compra automática es una ventaja de patrocinador."
@@ -890,7 +890,7 @@ accompany_character_select_placeholder: Selecciona un personaje para acompañar
 accompany_characters_select_placeholder: "Selecciona hasta {limit} personajes para acompañar"
 accompany_cmd_desc: Ve los personajes de acompañamiento de HoYoLAB y establece el tuyo
 accompany_cmd_character_param_name: personaje
-accompany_cmd_character_param_desc: "Personaje a ver, por defecto el primero disponible"
+accompany_cmd_character_param_desc: "Personaje a ver, por defecto el resumen de todos los personajes"
 accompany_videos_label: Vídeos
 accompany_header_stats: "{posts} publicaciones · {fan_arts} fan arts"
 accompany_header_members: "{members} miembros"
@@ -914,11 +914,11 @@ dark_theme_desc: "Tema oscuro\nHace que los infográficos usen un esquema de col
 language_desc: "Idioma\nHoyo Buddy te responderá en este idioma. Algunos textos pueden seguir en inglés, consulta las [FAQ](:docs/FAQ:) para saber por qué."
 language_select_placeholder: Selecciona un idioma
 settings_dyk_desc: "Mensajes de \"¿Sabías que?\"\nMuestra consejos útiles aleatorios cuando uses los comandos del bot."
-settings_show_uid_desc: "Mostrar UID\nMuestra tu UID en </profile> y en las tarjetas de desafíos."
+settings_show_uid_desc: "Mostrar UID\nMuestra tu UID completo en los resultados de los comandos, también cuando otros vean tus cuentas. Si está desactivado, se oculta una parte."
 layout_view_edited: "Los componentes interactivos se han desactivado para ahorrar recursos del sistema, vuelve a ejecutar el comando si quieres usarlos."
 mimo_title: Configuración de Mimo Viajero
 mimo_minimum_point_label: Puntos mínimos a mantener
-mimo_minimum_point_desc: "Al sortear automáticamente, Hoyo Buddy se asegurará de que tus puntos se mantengan por encima de este valor, establécelo en 0 para sortear cuando sea posible."
+mimo_minimum_point_desc: "La compra automática y el sorteo automático nunca dejarán tus puntos por debajo de este valor."
 mimo_point_saving.title: Ahorrar puntos para monedas (ventaja de patrocinador)
 mimo_point_saving.desc: "Con la compra automática activada, el sorteo automático reserva suficientes puntos para comprar Jades Estelares, Película o Protogemas cuando se reponen."
 mimo_point_saving.placeholder: Elige para qué ítems ahorrar puntos
@@ -990,7 +990,7 @@ supporter_embed.perk_ai_images: "Generación ilimitada de imágenes con IA (grat
 supporter_embed.perk_auto_gacha_import: Importación automática de registros del gacha cada 6 horas (Genshin Impact y Zenless Zone Zero)
 supporter_embed.perk_multi_accompany: "Acompañamiento automático de hasta {limit} personajes por cuenta (gratis: 1)"
 supporter_embed.perk_accompany_read: "El acompañamiento automático también lee artículos de personajes para completar la tarea diaria de lectura y ganar puntos de acompañamiento extra"
-supporter_embed.perk_mimo: "Mejor automatización de Mimo Viajero: la compra automática consigue Jades Estelares y Película en cuanto se reponen, las tareas y compras se ejecutan cada hora (gratis: cada 4-5 horas) y el sorteo automático puede ahorrar puntos para ellos"
+supporter_embed.perk_mimo: "Mejor automatización de Mimo Viajero: la compra automática consigue Protogemas, Jades Estelares y Película en cuanto se reponen, las tareas y compras se ejecutan cada hora (gratis: cada 4-5 horas) y el sorteo automático puede ahorrar puntos para ellos"
 supporter_embed.perk_discord_role: Rol de patrocinador en el servidor de Discord
 supporter_embed.perk_discord_channel: Acceso al canal exclusivo para patrocinadores en el servidor de Discord
 supporter_embed.how_to: "Dona cualquier cantidad, mensual o única, para convertirte en patrocinador. Seguirás siendo patrocinador para siempre, incluso después de que termine tu donación."

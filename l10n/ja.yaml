@@ -785,7 +785,7 @@ mimo_info_embed_desc: "これはHoYoverseによる常設イベントで、タス
 mimo_auto_finish_and_claim_button_label: 自動でタスクを完了してポイントを受け取る
 mimo_auto_finish_and_claim_desc: Hoyo Buddyは特定のタスクを完了し、完了したすべてのタスクのポイントを自動的に受け取ることができます。
 mimo_auto_buy_button_label: 自動で報酬を購入する
-mimo_auto_buy_desc: "Hoyo Buddyは可能な限り原石/星玉/ポリクロームを購入します。ポイントを節約しようとはしません！"
+mimo_auto_buy_desc: "原石/星玉/ポリクロームの在庫があるとき、Hoyo Buddyが代わりに購入します。"
 mimo_auto_buy.all: "すべての通貨アイテム"
 mimo_auto_buy.most_expensive: "最も高価なアイテムのみ"
 mimo_auto_buy_snipe.title: "再入荷時の即時購入"
@@ -819,7 +819,7 @@ zzz_deadly_assault: デッドリーアサルト
 challenge_command_assault_desc: デッドリーアサルトカードを生成します
 gi_mimo_start_desc: "まず [HoYoLAB]({url}) で旅するミモイベントを設定してください"
 mimo_auto_draw_button_label: 自動抽選
-mimo_auto_draw_desc: "Hoyo Buddyは可能な限り抽選を行います。自動購入と自動抽選の両方が有効な場合、まず購入を試み、購入に十分なポイントがない場合に抽選します。"
+mimo_auto_draw_desc: "Hoyo Buddyがあなたのポイントを使って抽選します。"
 mimo_auto_draw.always: "可能な限り抽選する"
 mimo_auto_draw.spare_only: "自動購入に必要ないポイントだけで抽選する"
 mimo_auto_draw.sponsor_perk_message: "自動購入用にポイントを残す機能はスポンサー特典です。"
@@ -888,7 +888,7 @@ accompany_character_select_placeholder: 同行するキャラクターを選択
 accompany_characters_select_placeholder: "同行するキャラクターを{limit}人まで選択"
 accompany_cmd_desc: HoYoLABの同行キャラクターを閲覧し、自分の同行キャラクターを設定します
 accompany_cmd_character_param_name: キャラクター
-accompany_cmd_character_param_desc: "表示するキャラクター、デフォルトは最初に利用可能なキャラクター"
+accompany_cmd_character_param_desc: "表示するキャラクター、デフォルトは全キャラクターの概要"
 accompany_videos_label: 動画
 accompany_header_stats: "投稿 {posts} 件 · ファンアート {fan_arts} 件"
 accompany_header_members: "メンバー {members} 人"
@@ -912,11 +912,11 @@ dark_theme_desc: "ダークテーマ\nインフォグラフィックがダーク
 language_desc: "言語\nHoyo Buddyはこの言語で応答します。一部のテキストは英語のままである場合があります。理由については[FAQ](:docs/FAQ:)をご覧ください。"
 language_select_placeholder: 言語を選択
 settings_dyk_desc: "「知っていましたか?」メッセージ\nボットコマンドを使用すると、ランダムに役立つヒントが表示されます。"
-settings_show_uid_desc: "UIDを表示\n</profile> と挑戦カードにUIDを表示します。"
+settings_show_uid_desc: "UIDを表示\nコマンドの結果に完全なUIDを表示します。他のユーザーがあなたのアカウントを見る場合も同様です。オフにすると、UIDの一部が非表示になります。"
 layout_view_edited: "システムリソースを節約するためにインタラクティブコンポーネントが無効になりました。使用したい場合はコマンドを再実行してください。"
 mimo_title: 旅するミモ設定
 mimo_minimum_point_label: 保持する最小ポイント
-mimo_minimum_point_desc: "自動抽選時、Hoyo Buddyはポイントがこの値を上回るようにします。0に設定すると、可能な限り抽選します。"
+mimo_minimum_point_desc: "自動購入と自動抽選で、ポイントがこの値を下回ることはありません。"
 mimo_point_saving.title: 通貨アイテム用にポイントを貯める（スポンサー特典）
 mimo_point_saving.desc: "自動購入がオンの場合、自動抽選は星玉、ポリクローム、原石が再入荷したときに購入できるだけのポイントを残します。"
 mimo_point_saving.placeholder: ポイントを貯めておくアイテムを選択
@@ -988,7 +988,7 @@ supporter_embed.perk_ai_images: "AI画像生成が無制限（無料：1日 {lim
 supporter_embed.perk_auto_gacha_import: 6時間ごとのガチャ履歴自動インポート（原神、ゼンレスゾーンゼロ）
 supporter_embed.perk_multi_accompany: "アカウントごとに最大{limit}人のキャラクターに自動同行（無料：1人）"
 supporter_embed.perk_accompany_read: "自動同行時にキャラクターの記事も読み、毎日の閲読タスクを完了して追加の同行ポイントを獲得"
-supporter_embed.perk_mimo: "旅するミモの自動化を強化：自動購入は星玉とポリクロームが再入荷した瞬間に購入、タスクと購入は1時間ごとに実行（無料：4～5時間ごと）、さらに自動抽選でそれらの分のポイントを残しておけます"
+supporter_embed.perk_mimo: "旅するミモの自動化を強化：自動購入は原石、星玉、ポリクロームが再入荷した瞬間に購入、タスクと購入は1時間ごとに実行（無料：4～5時間ごと）、さらに自動抽選でそれらの分のポイントを残しておけます"
 supporter_embed.perk_discord_role: Discordサーバーでのスポンサーロール
 supporter_embed.perk_discord_channel: Discordサーバーのスポンサー限定チャンネルへのアクセス
 supporter_embed.how_to: "金額は自由、毎月でも1回限りでも、寄付するとスポンサーになれます。寄付が終わった後も、ずっとスポンサーのままです。"

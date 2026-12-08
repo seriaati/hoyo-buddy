@@ -787,7 +787,7 @@ mimo_info_embed_desc: "這是一個由 Hoyoverse 推出的永久性活動，你�
 mimo_auto_finish_and_claim_button_label: 自動完成任務並領取積分
 mimo_auto_finish_and_claim_desc: Hoyo Buddy 能自動完成部份任務並領取所有已完成任務的積分。
 mimo_auto_buy_button_label: 自動購買獎勵
-mimo_auto_buy_desc: "只要積分足夠，Hoyo Buddy 便會自動購買原石/星瓊/菲林，它不會把積分存起來！"
+mimo_auto_buy_desc: "原石/星瓊/菲林有貨時，Hoyo Buddy 會幫你購買。"
 mimo_auto_buy.all: "所有貨幣類獎勵"
 mimo_auto_buy.most_expensive: "只買最貴的獎勵"
 mimo_auto_buy_snipe.title: "補貨秒搶"
@@ -821,7 +821,7 @@ zzz_deadly_assault: 危局強襲戰
 challenge_command_assault_desc: 生成危局強襲戰卡片
 gi_mimo_start_desc: "請先於 [HoYoLAB]({url}) 將旅行 Mimo 活動設定完成"
 mimo_auto_draw_button_label: 自動抽獎
-mimo_auto_draw_desc: "Hoyo Buddy 會在積分足夠時自動抽獎；如果自動購買獎勵和自動抽獎同時啟用，會先嘗試購買，積分不足購買時則自動抽獎。"
+mimo_auto_draw_desc: "Hoyo Buddy 會用你的積分幫你抽獎。"
 mimo_auto_draw.always: "有積分就抽獎"
 mimo_auto_draw.spare_only: "只用自動購買用不到的積分抽獎"
 mimo_auto_draw.sponsor_perk_message: "為自動購買預留積分是贊助者福利。"
@@ -890,7 +890,7 @@ accompany_character_select_placeholder: 選擇要陪伴的角色
 accompany_characters_select_placeholder: "最多選擇 {limit} 個要陪伴的角色"
 accompany_cmd_desc: 查看 HoYoLAB 陪伴角色並設定你的陪伴角色
 accompany_cmd_character_param_name: 角色
-accompany_cmd_character_param_desc: "要查看的角色，預設為第一個可用的角色"
+accompany_cmd_character_param_desc: "要查看的角色，預設顯示所有角色的概覽"
 accompany_videos_label: 影片
 accompany_header_stats: "{posts} 篇貼文 · {fan_arts} 張同人圖"
 accompany_header_members: "{members} 位成員"
@@ -914,11 +914,11 @@ dark_theme_desc: "深色主題\n讓資訊圖表使用深色配色方案，並非
 language_desc: "語言\nHoyo Buddy 將使用此語言回覆你。某些文字可能仍為英文，請參閱[常見問題](:docs/FAQ:)了解原因。"
 language_select_placeholder: 選擇一種語言
 settings_dyk_desc: "「你知道嗎？」訊息\n當你使用機器人指令時，顯示隨機的實用提示。"
-settings_show_uid_desc: "顯示 UID\n在 </profile> 和挑戰卡片上顯示你的 UID。"
+settings_show_uid_desc: "顯示 UID\n在指令結果中顯示完整的 UID，包括其他人查看你的帳戶時。關閉後，部分 UID 會被隱藏。"
 layout_view_edited: "互動元件已被停用以節省系統資源，如果你想使用它們，請重新執行指令。"
 mimo_title: 旅行 Mimo 設定
 mimo_minimum_point_label: 保持的最低點數
-mimo_minimum_point_desc: "自動抽取時，Hoyo Buddy 會確保你的點數保持在此數值以上，設為 0 則盡可能抽取。"
+mimo_minimum_point_desc: "自動購買和自動抽獎都不會讓你的積分低於此數值。"
 mimo_point_saving.title: 為貨幣類獎勵存積分（贊助者福利）
 mimo_point_saving.desc: "開啟自動購買後，自動抽獎會預留足夠積分，以便星瓊、菲林或原石補貨時購買。"
 mimo_point_saving.placeholder: 選擇要為哪些獎勵存積分
@@ -990,7 +990,7 @@ supporter_embed.perk_ai_images: "AI 圖片生成數量無上限（免費：每�
 supporter_embed.perk_auto_gacha_import: 每 6 小時自動導入抽卡紀錄（原神和絕區零）
 supporter_embed.perk_multi_accompany: "每個帳戶最多自動陪伴 {limit} 個角色（免費：1 個）"
 supporter_embed.perk_accompany_read: "自動陪伴時還會閱讀角色文章，完成每日閱讀任務以獲得額外陪伴值"
-supporter_embed.perk_mimo: "更強的旅行 Mimo 自動化：星瓊和菲林一補貨就自動購買，任務和購買每小時執行一次（免費：每 4-5 小時），自動抽獎還可為它們存積分"
+supporter_embed.perk_mimo: "更強的旅行 Mimo 自動化：原石、星瓊和菲林一補貨就自動購買，任務和購買每小時執行一次（免費：每 4-5 小時），自動抽獎還可為它們存積分"
 supporter_embed.perk_discord_role: Discord 伺服器中的贊助者身分組
 supporter_embed.perk_discord_channel: 可進入 Discord 伺服器中的贊助者專屬頻道
 supporter_embed.how_to: "捐款任意金額（每月或一次性皆可）即可成為贊助者。即使捐款結束，你仍會永久保有贊助者身分。"

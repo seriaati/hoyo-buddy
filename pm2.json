@@ -28,7 +28,8 @@
             "script": "./run_scheduler.py",
             "interpreter": "./.venv/bin/python",
             "interpreter_args": "-OO",
-            "args": "--sentry"
+            "args": "--sentry",
+            "kill_timeout": 240000
         }
     ]
 }

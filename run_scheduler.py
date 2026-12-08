@@ -1,7 +1,9 @@
 import asyncio
+import signal
 
 import aiohttp
 import asyncpg
+from loguru import logger
 
 from hoyo_buddy.config import CONFIG
 from hoyo_buddy.db.pgsql import Database
@@ -25,11 +27,15 @@ async def main() -> None:
         scheduler = Scheduler(session, pool)
         scheduler.start()
 
-        try:
-            while True:  # ruff:ignore[async-busy-wait]
-                await asyncio.sleep(1)
-        except (KeyboardInterrupt, asyncio.CancelledError):
-            scheduler.shutdown()
+        # Replaces asyncio.run's SIGINT handler, which would cancel tasks mid-account
+        stop = asyncio.Event()
+        loop = asyncio.get_running_loop()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            loop.add_signal_handler(sig, stop.set)
+
+        await stop.wait()
+        logger.info("Shutting down scheduler")
+        await scheduler.shutdown()
 
 
 if __name__ == "__main__":

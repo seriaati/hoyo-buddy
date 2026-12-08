@@ -31,6 +31,7 @@ class MimoRestockSnipe(AutoMimoMixin):
     """Buy mimo shop currency items for sponsors the moment they restock."""
 
     _scheduled: ClassVar[dict[Game, datetime.datetime]] = {}
+    running: ClassVar[set[asyncio.Task]] = set()
 
     @staticmethod
     async def _get_accounts(game: Game) -> list[HoyoAccount]:
@@ -106,6 +107,11 @@ class MimoRestockSnipe(AutoMimoMixin):
 
     @classmethod
     async def execute(cls, game: Game, restock_at: datetime.datetime) -> None:
+        task = asyncio.current_task()
+        if task is not None:
+            cls.running.add(task)
+            task.add_done_callback(cls.running.discard)
+
         accounts = await cls._get_accounts(game)
         if not accounts:
             return

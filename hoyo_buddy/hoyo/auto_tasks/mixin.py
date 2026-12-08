@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import datetime
-from typing import TYPE_CHECKING, Any
+import weakref
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import tortoise.timezone
 from loguru import logger
@@ -26,6 +27,32 @@ if TYPE_CHECKING:
     import genshin
 
     from hoyo_buddy.types import AutoTaskType
+
+
+class AutoTaskQueue(asyncio.Queue["models.HoyoAccount"]):
+    _queues: ClassVar[weakref.WeakSet[AutoTaskQueue]] = weakref.WeakSet()
+    _stopped: ClassVar[bool] = False
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._queues.add(self)
+
+    def put_nowait(self, item: models.HoyoAccount) -> None:
+        # Also drops retries that workers put back after an error, so join() is not held up
+        if self._stopped:
+            return
+        super().put_nowait(item)
+
+    @classmethod
+    def stop_all(cls) -> None:
+        """Discard every queued account, so each task's join() returns once its in-flight
+        accounts are done. Accounts left out run again on the next start.
+        """
+        cls._stopped = True
+        for queue in cls._queues:
+            while not queue.empty():
+                queue.get_nowait()
+                queue.task_done()
 
 
 class AutoTaskMixin:
@@ -127,7 +154,7 @@ class AutoTaskMixin:
 
         last_time_field = AUTO_TASK_LAST_TIME_FIELDS.get(task_type)
 
-        queue: asyncio.Queue[models.HoyoAccount] = asyncio.Queue()
+        queue = AutoTaskQueue()
         cookie_game_pairs: set[tuple[str, Game]] = set()
         async for account in query_set:
             # For daily tasks: skip accounts with the same cookies and game (duplicates),

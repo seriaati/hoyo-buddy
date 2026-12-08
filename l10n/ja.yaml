@@ -446,7 +446,7 @@ user_no_accounts_autocomplete_choice: このユーザーはまだアカウント
 view_card_button_label: カード表示
 view_dictionary_button_label: 図鑑表示
 view_expired_description: "このメニューは無効になりました。コマンドをもう一度実行して、新しいメニューを表示してください。"
-view_expired_title: "メニューの期限切れ"
+view_expired_title: メニューの期限切れ
 volume_selector_placeholder: 読む巻を選択
 wave_button_label: "ウェーブ {value}"
 weapon_level.modal.title: 武器レベルを入力
@@ -523,7 +523,7 @@ characters.sorter.mindscape_cinema: 意識映写
 characters.embed.filter_text: "{filter} キャラクター"
 stats_command_description: ゲームアカウントの統計情報を表示します
 tears_of_themis: 未定事件簿
-petit_planet: "プチプラネット"
+petit_planet: プチプラネット
 honkai_suit_rarity: "ランク {rarity}"
 about_command.designers: デザイナー
 about_command.sponsors: スポンサー
@@ -726,9 +726,7 @@ leaderboard_not_found: ランキングが見つかりません
 currently_logged_in_as: "現在ログイン中のアカウント："
 not_you_label: "あなたではありませんか？クリックして別のアカウントでログイン"
 profile_show_substat_rolls: サブステータス強化回数を表示
-profile_show_substat_rolls_desc: サブステータスの最終値に何回の強化が寄与しているかを表示します。
 card_settings_substat_breakdown: サブステータスの内訳を表示
-card_settings_substat_breakdown_desc: カードの下に、全装備における各サブステータスの合計値と強化回数を示す帯を追加します。
 team_card_settings_embed_title: チームカード設定を変更中
 team_card_settings_embed_description: "チームカード設定は異なるゲームやアカウント間で共有されます。一部の設定に対する変更は、カードテンプレートでサポートされていない場合、カードに反映されないことがあります。\n完了したら、上のメッセージにある緑色のボタンをクリックしてカードを再描画してください。"
 characters.filter.rarity.placeholder: レアリティでフィルタリング...
@@ -786,11 +784,11 @@ mimo_auto_finish_and_claim_button_label: 自動でタスクを完了してポイ
 mimo_auto_finish_and_claim_desc: Hoyo Buddyは特定のタスクを完了し、完了したすべてのタスクのポイントを自動的に受け取ることができます。
 mimo_auto_buy_button_label: 自動で報酬を購入する
 mimo_auto_buy_desc: "原石/星玉/ポリクロームの在庫があるとき、Hoyo Buddyが代わりに購入します。"
-mimo_auto_buy.all: "すべての通貨アイテム"
-mimo_auto_buy.most_expensive: "最も高価なアイテムのみ"
-mimo_auto_buy_snipe.title: "再入荷時の即時購入"
+mimo_auto_buy.all: すべての通貨アイテム
+mimo_auto_buy.most_expensive: 最も高価なアイテムのみ
+mimo_auto_buy_snipe.title: 再入荷時の即時購入
 mimo_auto_buy_snipe.desc: "原石、星玉、ポリクロームはすぐに売り切れます。自動購入がオンの場合、Hoyo Buddyはショップを監視し、次の自動購入を待たずに再入荷した瞬間に購入します。HoYoLABアカウントのみ利用可能です。"
-mimo_auto_buy_snipe.sponsor_perk_message: "再入荷時の即時購入はスポンサー特典です。"
+mimo_auto_buy_snipe.sponsor_perk_message: 再入荷時の即時購入はスポンサー特典です。
 mimo_cmd_desc: 旅するミモイベント管理
 mimo_view_shop_button_label: ショップ
 mimo_buy_item_select_placeholder: 購入するアイテムを選択...
@@ -820,9 +818,9 @@ challenge_command_assault_desc: デッドリーアサルトカードを生成し
 gi_mimo_start_desc: "まず [HoYoLAB]({url}) で旅するミモイベントを設定してください"
 mimo_auto_draw_button_label: 自動抽選
 mimo_auto_draw_desc: "Hoyo Buddyがあなたのポイントを使って抽選します。"
-mimo_auto_draw.always: "可能な限り抽選する"
+mimo_auto_draw.always: 可能な限り抽選する
 mimo_auto_draw.spare_only: "自動購入に必要ないポイントだけで抽選する"
-mimo_auto_draw.sponsor_perk_message: "自動購入用にポイントを残す機能はスポンサー特典です。"
+mimo_auto_draw.sponsor_perk_message: 自動購入用にポイントを残す機能はスポンサー特典です。
 mimo_auto_draw_embed_desc: "Hoyo Buddyは {points} ポイントで以下のアイテムを抽選しました。\n以下にギフトコードが表示されている場合は、</redeem> で手動で交換してください。"
 mimo_point_history_page_footer: "ページ {page}"
 dismissible_hsr_temp2_desc: "HSRキャラクターカード用に新しいHoyo Buddyテンプレート2を使用できるようになりました。カード設定で選択してください。このテンプレートには横長の画像を使用することをお勧めします。"
@@ -904,7 +902,7 @@ accompany_set_character_button_label: 同行キャラクターに設定
 accompany_add_character_button_label: 自動同行に追加
 accompany_remove_character_button_label: 自動同行から削除
 accompany_now_button_label: 今すぐ同行
-accompany_read_button_label: "記事を読む"
+accompany_read_button_label: 記事を読む
 accompany_view_character_select_placeholder: 表示するキャラクターを選択
 user_settings_title: "ユーザー設定"
 user_settings_desc: "ここの設定はDiscordアカウントにリンクされており、すべてのゲームアカウントに適用されます。"
@@ -917,13 +915,6 @@ layout_view_edited: "システムリソースを節約するためにインタ�
 mimo_title: 旅するミモ設定
 mimo_minimum_point_label: 保持する最小ポイント
 mimo_minimum_point_desc: "自動購入と自動抽選で、ポイントがこの値を下回ることはありません。"
-mimo_point_saving.title: 通貨アイテム用にポイントを貯める（スポンサー特典）
-mimo_point_saving.desc: "自動購入がオンの場合、自動抽選は星玉、ポリクローム、原石が再入荷したときに購入できるだけのポイントを残します。"
-mimo_point_saving.placeholder: ポイントを貯めておくアイテムを選択
-mimo_point_saving.all: すべての通貨アイテム用に貯める
-mimo_point_saving.most_expensive: 最も高価なアイテム用にのみ貯める
-mimo_point_saving.off: "ポイントを貯めない"
-mimo_point_saving.sponsor_perk_message: 通貨アイテム用にポイントを貯める機能はスポンサー特典です。
 disable_all_button_label: すべての通知を無効にする
 apply_template_to_all_chars: 現在のテンプレートをすべてのキャラクターに適用
 apply_template_to_all_chars_desc: "すべての**将来および現在の**キャラクターが**{template}**を使用します。"
@@ -969,9 +960,9 @@ lunar_arcana_owned_count: "所持：×{count}"
 lunar_arcana_card_locked: 未入手
 custom_image_limit_error_title: カスタム画像の上限に達しました
 custom_image_limit_error_message: "カスタム画像はキャラクターごとに {limit} 枚まで追加できます。スポンサーは無制限に追加できます。詳しくは </sponsor> で確認してください。"
-account_limit_error_title: "アカウント数の上限に達しました"
+account_limit_error_title: アカウント数の上限に達しました
 account_limit_error_message: "追加できるアカウントは最大{limit}個です。スポンサーは無制限に追加できます。詳しくは </sponsor> で確認してください。\n\n追加済みのアカウントのクッキーを更新するために、再ログインすることは引き続き可能です。"
-account_relogin_button_label: "再ログイン"
+account_relogin_button_label: 再ログイン
 ai_image_limit_error_title: 1日のAI画像生成上限に達しました
 ai_image_limit_error_message: "AI画像は1日に {limit} 枚まで生成できます。上限は {reset_time} にリセットされます。スポンサーは無制限に生成できます。詳しくは </sponsor> で確認してください。"
 supporter_command_desc: スポンサー特典と自分のスポンサーステータスを表示します
@@ -979,7 +970,7 @@ supporter_embed.title: スポンサー特典
 supporter_embed.description: "スポンサーはHoyo Buddyの運営と開発を支えています。その感謝のしるしとして、次の特典を受け取れます："
 supporter_embed.perk_auto_task_priority: "自動タスクのキューで最優先（デイリーチェックイン、コード交換、旅するミモなど）"
 supporter_embed.perk_accounts: "アカウント数が無制限（無料：{limit}）"
-supporter_embed.perk_new_game_early_access: "新たに対応したゲームを先行利用"
+supporter_embed.perk_new_game_early_access: 新たに対応したゲームを先行利用
 supporter_embed.perk_custom_images: "キャラクターごとのカスタム画像が無制限（無料：{limit}）"
 supporter_embed.perk_animated_image: "ビルドカードでキャラクターのアニメーションアートを使用（原神、崩壊：スターレイル、ゼンレスゾーンゼロ）"
 supporter_embed.perk_animated_custom_images: "自分のGIF、アニメーションWEBP、MP4をアップロードして、ビルドカードとチームカードのアニメーションアートとして使用"
@@ -987,7 +978,7 @@ supporter_embed.perk_animated_team_card: "チームカードでキャラクタ�
 supporter_embed.perk_ai_images: "AI画像生成が無制限（無料：1日 {limit} 枚）"
 supporter_embed.perk_auto_gacha_import: 6時間ごとのガチャ履歴自動インポート（原神、ゼンレスゾーンゼロ）
 supporter_embed.perk_multi_accompany: "アカウントごとに最大{limit}人のキャラクターに自動同行（無料：1人）"
-supporter_embed.perk_accompany_read: "自動同行時にキャラクターの記事も読み、毎日の閲読タスクを完了して追加の同行ポイントを獲得"
+supporter_embed.perk_accompany_read: 自動同行時にキャラクターの記事も読み、毎日の閲読タスクを完了して追加の同行ポイントを獲得
 supporter_embed.perk_mimo: "旅するミモの自動化を強化：自動購入は原石、星玉、ポリクロームが再入荷した瞬間に購入、タスクと購入は1時間ごとに実行（無料：4～5時間ごと）、さらに自動抽選でそれらの分のポイントを残しておけます"
 supporter_embed.perk_discord_role: Discordサーバーでのスポンサーロール
 supporter_embed.perk_discord_channel: Discordサーバーのスポンサー限定チャンネルへのアクセス
@@ -1021,7 +1012,7 @@ diary_mora: モラ
 diary_primogem_sources: 原石収入源
 diary_last_month: "先月：{amount}"
 diary_per_day: "1日あたり{amount}"
-diary_trailblaze_calendar: "開拓歴"
-diary_stellar_jade: "星玉"
-diary_star_rail_pass: "星軌チケット"
-diary_stellar_jade_sources: "星玉収入源"
+diary_trailblaze_calendar: 開拓歴
+diary_stellar_jade: 星玉
+diary_star_rail_pass: 星軌チケット
+diary_stellar_jade_sources: 星玉収入源

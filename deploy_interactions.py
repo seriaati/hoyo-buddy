@@ -10,18 +10,15 @@ pm2 start run_interactions.py --name hb-interactions-blue --interpreter ./.venv/
     --interactions_port 9100
 """
 
-import json
-import subprocess
 import sys
 import time
-import urllib.error
-import urllib.request
 
 from dotenv import dotenv_values
 
+from deploy_common import pm2_processes, run, wait_for_health
+
 PROCESS_PREFIX = "hb-interactions"
 PORTS = {"blue": 9100, "green": 9101}
-HEALTH_TIMEOUT = 300
 # Longer than the proxy's health check interval, so it routes to the new worker before the old
 # one stops
 PROXY_PICKUP_WAIT = 10
@@ -29,40 +26,9 @@ PROXY_PICKUP_WAIT = 10
 KILL_TIMEOUT_MS = 16 * 60 * 1000
 
 
-def pm2_processes() -> list[dict]:
-    result = subprocess.run(["pm2", "jlist"], check=True, capture_output=True, text=True)
-    return json.loads(result.stdout)
-
-
-def run(command: list[str]) -> None:
-    print(f"$ {' '.join(command)}")
-    subprocess.run(command, check=True)
-
-
 def health_host() -> str:
     host = dotenv_values(".env").get("INTERACTIONS_HOST") or "127.0.0.1"
     return "127.0.0.1" if host == "0.0.0.0" else host
-
-
-def wait_for_health(port: int, process_name: str) -> bool:
-    url = f"http://{health_host()}:{port}/health"
-    deadline = time.time() + HEALTH_TIMEOUT
-    while time.time() < deadline:
-        proc = next((p for p in pm2_processes() if p["name"] == process_name), None)
-        if proc is None or proc["pm2_env"]["status"] == "errored":
-            print(f"'{process_name}' crashed during startup")
-            return False
-
-        try:
-            with urllib.request.urlopen(url, timeout=2) as resp:
-                if resp.status == 200:
-                    return True
-        except (urllib.error.URLError, OSError):
-            pass
-        time.sleep(2)
-
-    print(f"'{process_name}' did not become healthy within {HEALTH_TIMEOUT}s")
-    return False
 
 
 def worker_args(old_env: dict, new_port: int) -> list[str]:
@@ -116,7 +82,8 @@ def main() -> None:
     command.extend(["--", *worker_args(old_env, new_port)])
 
     run(command)
-    if not wait_for_health(new_port, new_name):
+    health_url = f"http://{health_host()}:{new_port}/health"
+    if not wait_for_health(health_url, new_name):
         run(["pm2", "delete", new_name])
         print(f"Deploy failed, '{old_name}' is still serving")
         sys.exit(1)

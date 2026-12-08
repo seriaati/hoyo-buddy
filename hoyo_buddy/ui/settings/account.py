@@ -127,6 +127,16 @@ class MimoAutoDrawSelect(ui.Select["SettingsView"]):
         await self.view.update(i)
 
 
+class MimoAutoBuySnipeToggleButton(ui.EmojiToggleButton["SettingsView"]):
+    def __init__(self, *, is_supporter: bool) -> None:
+        super().__init__(
+            current=is_supporter, custom_id="settings_mimo_auto_buy_snipe", disabled=is_supporter
+        )
+
+    async def callback(self, _: Interaction) -> None:
+        raise SponsorPerkError(message=LocaleStr(key="mimo_auto_buy_snipe.sponsor_perk_message"))
+
+
 def _can_auto_import_gacha(account: HoyoAccount) -> bool:
     return (
         account.game in AUTO_GACHA_IMPORT_SUPPORT_GAMES
@@ -246,6 +256,19 @@ class MimoSettingsContainer(ui.DefaultContainer["SettingsView"]):
                 )
             ),
             ui.ActionRow(MimoAutoBuySelect(account=account)),
+            discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
+            discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
+            ui.Section(
+                ui.TextDisplay(
+                    LocaleStr(
+                        custom_str="### {emoji} {title}\n{desc}",
+                        emoji=emojis.REFRESH,
+                        title=LocaleStr(key="mimo_auto_buy_snipe.title"),
+                        desc=LocaleStr(key="mimo_auto_buy_snipe.desc"),
+                    )
+                ),
+                accessory=MimoAutoBuySnipeToggleButton(is_supporter=is_supporter),
+            ),
             discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
             discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
             ui.TextDisplay(

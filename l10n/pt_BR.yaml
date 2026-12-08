@@ -412,6 +412,8 @@ resin_reminder_modal.title: Configurações do Lembrete de Resina
 reward_claimed_title: Recompensa de Check-In Diário Resgatada
 accompany_success_title: "Você acompanhou {character}"
 accompany_success_desc: "Dias de acompanhamento: {days}\nPontos de acompanhamento ganhos: {points}"
+accompany_read_title: "Você leu artigos sobre {character}"
+accompany_read_success_desc: "Pontos de acompanhamento ganhos lendo artigos: {points}"
 saturday: Sábado
 search_autocomplete_not_setup: "As opções de preenchimento automático da pesquisa ainda não foram configuradas, por favor, tente novamente mais tarde."
 search_command_category_param_description: Categoria para pesquisar
@@ -443,6 +445,8 @@ user_autocomplete_param_name: usuario
 user_no_accounts_autocomplete_choice: Este usuário ainda não tem nenhuma conta
 view_card_button_label: Card
 view_dictionary_button_label: Dicionário
+view_expired_description: "Este menu não está mais ativo. Use o comando de novo para abrir um novo."
+view_expired_title: "Menu expirado"
 volume_selector_placeholder: Selecione um volume para ler
 wave_button_label: "Onda {value}"
 weapon_level.modal.title: Insira o Nível da Arma
@@ -519,6 +523,7 @@ characters.sorter.mindscape_cinema: Cinema Mindscape
 characters.embed.filter_text: "Personagens {filter}"
 stats_command_description: Ver estatísticas da conta do jogo
 tears_of_themis: Tears of Themis
+petit_planet: "Petit Planet"
 honkai_suit_rarity: "Rank {rarity}"
 about_command.designers: Designers
 about_command.sponsors: Patrocinadores
@@ -770,6 +775,7 @@ show_playstyle_button_label: Estilo de Jogo
 show_synergy_button_label: Sinergias
 characters_per_page_modal_title: Personagens por página
 characters_per_page_num_label: Número
+characters_per_page_button_label: "Personagens por página ({num})"
 card_settings_hl_substat_select_placeholder: Selecione substatus para destacar...
 too_many_requests_error_banner_msg: "Muitas solicitações, tente novamente mais tarde. Clique no botão à direita para mais detalhes."
 mimo_task_status_claimable: Resgatável
@@ -780,6 +786,11 @@ mimo_auto_finish_and_claim_button_label: Concluir tarefas e resgatar pontos auto
 mimo_auto_finish_and_claim_desc: O Hoyo Buddy pode concluir certas tarefas e resgatar pontos de todas as tarefas concluídas automaticamente.
 mimo_auto_buy_button_label: Comprar recompensas automaticamente
 mimo_auto_buy_desc: "O Hoyo Buddy comprará gemas essenciais/jades estelares/policromos sempre que possível, ele não tentará economizar pontos!"
+mimo_auto_buy.all: "Todas as moedas"
+mimo_auto_buy.most_expensive: "Só o item mais caro"
+mimo_auto_buy_snipe.title: "Compra instantânea na reposição"
+mimo_auto_buy_snipe.desc: "Gemas Essenciais, Jades Estelares e Policromos esgotam rápido. Com a compra automática ativada, o Hoyo Buddy fica de olho na loja e compra assim que forem reabastecidos, em vez de esperar a próxima compra automática. Apenas para contas HoYoLAB."
+mimo_auto_buy_snipe.sponsor_perk_message: "A compra instantânea na reposição é um benefício de patrocinador."
 mimo_cmd_desc: Gerenciamento do evento Mimo Viajante
 mimo_view_shop_button_label: Loja
 mimo_buy_item_select_placeholder: Selecione um item para comprar...
@@ -809,6 +820,9 @@ challenge_command_assault_desc: Gerar card de Assalto Mortal
 gi_mimo_start_desc: "Por favor, configure primeiro o evento Mimo Viajante no [HoYoLAB]({url})"
 mimo_auto_draw_button_label: Sorteio automático de prêmios
 mimo_auto_draw_desc: "O Hoyo Buddy sorteará prêmios para você sempre que possível; se a compra automática e o sorteio automático de prêmios estiverem ambos ativados, ele tentará comprar primeiro e sorteará se não houver pontos suficientes para comprar."
+mimo_auto_draw.always: "Participar sempre que possível"
+mimo_auto_draw.spare_only: "Participar só com os pontos que a compra automática não vai precisar"
+mimo_auto_draw.sponsor_perk_message: "Guardar pontos para a compra automática é um benefício de patrocinador."
 mimo_auto_draw_embed_desc: "O Hoyo Buddy sorteou os seguintes itens com {points} pontos.\nSe você vir códigos de presente abaixo, por favor, resgate-os manualmente com </redeem>."
 mimo_point_history_page_footer: "Página {page}"
 dismissible_hsr_temp2_desc: "Agora você pode usar o novo template Hoyo Buddy 2 para cards de personagem HSR, selecione-o nas configurações do card. É recomendado usar imagens horizontais para este template."
@@ -885,10 +899,12 @@ accompany_voice_audio_label: Reproduzir áudio
 accompany_voice_lang_select_placeholder: Selecione um idioma de voz
 accompany_voice_line_select_placeholder: Selecione uma fala
 accompany_view_no_character_set: Você ainda não definiu um personagem de acompanhamento.
+accompany_settings_hint: "Você também pode escolher numa lista os personagens do acompanhamento automático em </settings>."
 accompany_set_character_button_label: Definir como personagem de acompanhamento
 accompany_add_character_button_label: Adicionar ao acompanhamento automático
 accompany_remove_character_button_label: Remover do acompanhamento automático
 accompany_now_button_label: Acompanhar agora
+accompany_read_button_label: "Ler artigos"
 accompany_view_character_select_placeholder: Selecione um personagem para visualizar
 user_settings_title: "Configurações do Usuário"
 user_settings_desc: "As configurações aqui estão vinculadas à sua conta do Discord, elas se aplicam a todas as contas do jogo."
@@ -953,6 +969,9 @@ lunar_arcana_owned_count: "Possuídas: ×{count}"
 lunar_arcana_card_locked: Ainda não obtida
 custom_image_limit_error_title: Limite de imagens personalizadas atingido
 custom_image_limit_error_message: "Você pode adicionar até {limit} imagens personalizadas por personagem. Patrocinadores podem adicionar quantas quiserem, use </sponsor> para saber mais."
+account_limit_error_title: "Limite de contas atingido"
+account_limit_error_message: "Você pode adicionar até {limit} contas. Patrocinadores podem adicionar quantas quiserem, use </sponsor> para saber mais.\n\nVocê ainda pode entrar de novo para atualizar os cookies das contas que já adicionou."
+account_relogin_button_label: "Entrar de novo"
 ai_image_limit_error_title: Limite diário de imagens com IA atingido
 ai_image_limit_error_message: "Você pode gerar até {limit} imagens com IA por dia, e o limite é redefinido {reset_time}. Patrocinadores podem gerar quantas quiserem, use </sponsor> para saber mais."
 supporter_command_desc: Veja os benefícios de patrocinador e seu status de patrocinador
@@ -960,6 +979,7 @@ supporter_embed.title: Benefícios de patrocinador
 supporter_embed.description: "Os patrocinadores ajudam a manter o Hoyo Buddy funcionando e em desenvolvimento. Como agradecimento, eles recebem estes benefícios:"
 supporter_embed.perk_auto_task_priority: "Prioridade máxima nas filas de tarefas automáticas (check-in diário, resgate de códigos, Mimo Viajante etc.)"
 supporter_embed.perk_accounts: "Contas ilimitadas (grátis: {limit})"
+supporter_embed.perk_new_game_early_access: "Acesso antecipado a jogos recém-suportados"
 supporter_embed.perk_custom_images: "Imagens personalizadas ilimitadas por personagem (grátis: {limit})"
 supporter_embed.perk_animated_image: "Arte animada de personagens nos cards de build (Genshin Impact, Honkai: Star Rail e Zenless Zone Zero)"
 supporter_embed.perk_animated_custom_images: "Envie seus próprios GIFs, WEBPs animados e MP4s como arte animada de personagens nos cards de build e de time"
@@ -967,6 +987,7 @@ supporter_embed.perk_animated_team_card: "Arte animada de personagens nos cards 
 supporter_embed.perk_ai_images: "Geração ilimitada de imagens com IA (grátis: {limit} por dia)"
 supporter_embed.perk_auto_gacha_import: Importação automática de logs de gacha a cada 6 horas (Genshin Impact e Zenless Zone Zero)
 supporter_embed.perk_multi_accompany: "Acompanhamento automático de até {limit} personagens por conta (grátis: 1)"
+supporter_embed.perk_accompany_read: "O acompanhamento automático também lê artigos de personagens para completar a tarefa diária de leitura e ganhar pontos de acompanhamento extras"
 supporter_embed.perk_mimo: "Automação melhorada do Mimo Viajante: a compra automática pega Jades Estelares e Policromos assim que são reabastecidos, tarefas e compras rodam a cada hora (grátis: a cada 4-5 horas) e o sorteio automático pode economizar pontos para eles"
 supporter_embed.perk_discord_role: Cargo de patrocinador no servidor do Discord
 supporter_embed.perk_discord_channel: Acesso ao canal exclusivo para patrocinadores no servidor do Discord
@@ -999,3 +1020,8 @@ diary_primogems: Gemas Essenciais
 diary_mora: Mora
 diary_primogem_sources: Fontes de Gemas Essenciais
 diary_last_month: "Mês passado: {amount}"
+diary_per_day: "{amount} por dia"
+diary_trailblaze_calendar: "Calendário de Desbravamento"
+diary_stellar_jade: "Jade Estelar"
+diary_star_rail_pass: "Passe de Star Rail"
+diary_stellar_jade_sources: "Fontes de Jade Estelar"

@@ -414,6 +414,8 @@ resin_reminder_modal.title: 树脂提醒设置
 reward_claimed_title: 已领取每日奖励
 accompany_success_title: "已陪伴 {character}"
 accompany_success_desc: "陪伴天数：{days}\n获得陪伴值：{points}"
+accompany_read_title: "已阅读 {character} 的相关文章"
+accompany_read_success_desc: "阅读文章获得的陪伴值：{points}"
 saturday: 星期六
 search_autocomplete_not_setup: "搜索自动完成选项还未设置，请稍后再试。"
 search_command_category_param_description: 要搜索的类型
@@ -445,6 +447,8 @@ user_autocomplete_param_name: 用户
 user_no_accounts_autocomplete_choice: 此用户尚未绑定账号。
 view_card_button_label: 卡片
 view_dictionary_button_label: 字典
+view_expired_description: "此菜单已失效，请重新使用命令以获取新的菜单。"
+view_expired_title: "菜单已过期"
 volume_selector_placeholder: 选择要阅读的章节
 wave_button_label: "第 {value} 波"
 weapon_level.modal.title: 输入武器等级
@@ -521,6 +525,7 @@ characters.sorter.mindscape_cinema: 意象影画
 characters.embed.filter_text: "{filter}角色"
 stats_command_description: 查看游戏账号数据
 tears_of_themis: 未定事件簿
+petit_planet: "星布谷地"
 honkai_suit_rarity: "稀有度 {rarity}"
 about_command.designers: 设计师
 about_command.sponsors: 赞助者
@@ -772,6 +777,7 @@ show_playstyle_button_label: 核心玩法
 show_synergy_button_label: 组队方式
 characters_per_page_modal_title: 每页角色数
 characters_per_page_num_label: 数量
+characters_per_page_button_label: "每页角色数（{num}）"
 card_settings_hl_substat_select_placeholder: 选择要高亮的副词条…
 too_many_requests_error_banner_msg: "请求次数过多，请稍后再试。点击右方按钮获取更多信息。"
 mimo_task_status_claimable: 可领取
@@ -782,6 +788,11 @@ mimo_auto_finish_and_claim_button_label: 自动完成任务并领取积分
 mimo_auto_finish_and_claim_desc: Hoyo Buddy 能自动完成部份任务并领取所有已完成任务的积分。
 mimo_auto_buy_button_label: 自动购买奖励
 mimo_auto_buy_desc: "只要积分足够，Hoyo Buddy 便会自动购买原石/星琼/菲林，它不会把积分存起来！"
+mimo_auto_buy.all: "所有货币类奖励"
+mimo_auto_buy.most_expensive: "只买最贵的奖励"
+mimo_auto_buy_snipe.title: "补货秒抢"
+mimo_auto_buy_snipe.desc: "原石、星琼和菲林很快就会售罄。开启自动购买后，Hoyo Buddy 会持续关注商店，一补货就立刻购买，无需等到下一次自动购买。仅适用于 HoYoLAB 账号。"
+mimo_auto_buy_snipe.sponsor_perk_message: "补货秒抢是赞助者福利。"
 mimo_cmd_desc: 管理旅行 Mimo 活动
 mimo_view_shop_button_label: 商店
 mimo_buy_item_select_placeholder: 选择一个要购买的商品…
@@ -811,6 +822,9 @@ challenge_command_assault_desc: 生成危局强袭战卡片
 gi_mimo_start_desc: "请先于 [HoYoLAB]({url}) 将旅行 Mimo 活动设置完成"
 mimo_auto_draw_button_label: 自动抽奖
 mimo_auto_draw_desc: "Hoyo Buddy 会在积分足够时自动抽奖；如果自动购买奖励和自动抽奖同时启用，会先尝试购买，积分不足购买时则自动抽奖。"
+mimo_auto_draw.always: "有积分就抽奖"
+mimo_auto_draw.spare_only: "只用自动购买用不到的积分抽奖"
+mimo_auto_draw.sponsor_perk_message: "为自动购买预留积分是赞助者福利。"
 mimo_auto_draw_embed_desc: "Hoyo Buddy 使用 {points} 点积分帮你抽奖并获得了以下物品。\n如果下方有显示礼物码，请自行使用</redeem>兑换。"
 mimo_point_history_page_footer: "第 {page} 页"
 dismissible_hsr_temp2_desc: "你现在可以使用 Hoyo Buddy 样式 2 来生成星穹铁道角色卡片，在「卡片设置」中设置。推荐使用横向图片。"
@@ -887,10 +901,12 @@ accompany_voice_audio_label: 播放语音
 accompany_voice_lang_select_placeholder: 选择语音语言
 accompany_voice_line_select_placeholder: 选择语音台词
 accompany_view_no_character_set: 你还没有设置陪伴角色。
+accompany_settings_hint: "你也可以在 </settings> 中从列表选择自动陪伴的角色。"
 accompany_set_character_button_label: 设为陪伴角色
 accompany_add_character_button_label: 加入自动陪伴
 accompany_remove_character_button_label: 移出自动陪伴
 accompany_now_button_label: 立即陪伴
+accompany_read_button_label: "阅读文章"
 accompany_view_character_select_placeholder: 选择要查看的角色
 user_settings_title: "用户设置"
 user_settings_desc: "该设置与你的Discord账户关联，适用于所有游戏账户。"
@@ -955,6 +971,9 @@ lunar_arcana_owned_count: "已拥有：×{count}"
 lunar_arcana_card_locked: 尚未获得
 custom_image_limit_error_title: 已达到自定义图片上限
 custom_image_limit_error_message: "每个角色最多可添加 {limit} 张自定义图片。赞助者可无限添加，使用 </sponsor> 了解详情。"
+account_limit_error_title: "已达账号数量上限"
+account_limit_error_message: "你最多可以添加 {limit} 个账号。赞助者可添加的账号数量不限，使用 </sponsor> 了解详情。\n\n你仍可以重新登录，以刷新已添加账号的 cookies。"
+account_relogin_button_label: "重新登录"
 ai_image_limit_error_title: 已达到每日 AI 图片上限
 ai_image_limit_error_message: "你每天最多可生成 {limit} 张 AI 图片，上限将在 {reset_time} 重置。赞助者可无限生成，使用 </sponsor> 了解详情。"
 supporter_command_desc: 查看赞助者福利及你的赞助者状态
@@ -962,6 +981,7 @@ supporter_embed.title: 赞助者福利
 supporter_embed.description: "赞助者帮助 Hoyo Buddy 维持运行、持续开发。为表感谢，赞助者可享有以下福利："
 supporter_embed.perk_auto_task_priority: "自动任务队列最高优先级（每日签到、兑换码兑换、旅行 Mimo 等）"
 supporter_embed.perk_accounts: "不限账号数量（免费用户：{limit} 个）"
+supporter_embed.perk_new_game_early_access: "抢先使用新支持的游戏"
 supporter_embed.perk_custom_images: "每个角色不限自定义图片数量（免费用户：{limit} 张）"
 supporter_embed.perk_animated_image: "面板卡片上的角色动态立绘（原神、崩坏：星穹铁道和绝区零）"
 supporter_embed.perk_animated_custom_images: "上传你自己的 GIF、动态 WEBP 和 MP4，作为面板卡片和队伍卡片上的角色动态立绘"
@@ -969,6 +989,7 @@ supporter_embed.perk_animated_team_card: "队伍卡片上的角色动态立绘�
 supporter_embed.perk_ai_images: "不限 AI 图片生成数量（免费用户：每天 {limit} 张）"
 supporter_embed.perk_auto_gacha_import: 每 6 小时自动导入抽卡记录（原神和绝区零）
 supporter_embed.perk_multi_accompany: "每个账号最多自动陪伴 {limit} 个角色（免费用户：1 个）"
+supporter_embed.perk_accompany_read: "自动陪伴时还会阅读角色文章，完成每日阅读任务以获得额外陪伴值"
 supporter_embed.perk_mimo: "更强的旅行 Mimo 自动化：星琼和菲林一补货就自动购买，任务和购买每小时执行一次（免费用户：每 4-5 小时），自动抽奖还可为它们存积分"
 supporter_embed.perk_discord_role: Discord 服务器中的赞助者身份组
 supporter_embed.perk_discord_channel: 可访问 Discord 服务器中的赞助者专属频道
@@ -1001,3 +1022,8 @@ diary_primogems: 原石
 diary_mora: 摩拉
 diary_primogem_sources: 原石来源
 diary_last_month: "上月：{amount}"
+diary_per_day: "每天 {amount}"
+diary_trailblaze_calendar: "开拓历"
+diary_stellar_jade: "星琼"
+diary_star_rail_pass: "星轨通票"
+diary_stellar_jade_sources: "星琼来源"

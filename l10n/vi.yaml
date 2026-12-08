@@ -414,6 +414,8 @@ resin_reminder_modal.title: Cài đặt Nhắc nhở Nhưa
 reward_claimed_title: Đã nhận phần thưởng điểm danh
 accompany_success_title: "Đã ghé thăm {character}"
 accompany_success_desc: "Ngày ghé thăm: {days}\nĐiểm ghé thăm nhận được: {points}"
+accompany_read_title: "Đã đọc bài viết về {character}"
+accompany_read_success_desc: "Điểm ghé thăm nhận được từ việc đọc bài viết: {points}"
 saturday: Thứ bảy
 search_autocomplete_not_setup: "Chưa thiết lập tự động điền lựa chọn tìm kiếm, vui lòng thử lại sau"
 search_command_category_param_description: Mục muốn tìm kiếm
@@ -445,6 +447,8 @@ user_autocomplete_param_name: người-dùng
 user_no_accounts_autocomplete_choice: Người dùng này không có tài khoản nào
 view_card_button_label: Thẻ
 view_dictionary_button_label: Từ điển
+view_expired_description: "Menu này không còn hoạt động. Hãy chạy lại lệnh để mở menu mới."
+view_expired_title: "Menu đã hết hạn"
 volume_selector_placeholder: Vui lòng chọn một chương để đọc
 wave_button_label: "Màn {value}"
 weapon_level.modal.title: Nhập cấp Vũ khí
@@ -521,6 +525,7 @@ characters.sorter.mindscape_cinema: Phim Ý Cảnh
 characters.embed.filter_text: "Nhân vật {filter}"
 stats_command_description: Xem thống kê tài khoản game
 tears_of_themis: Tear of Themis
+petit_planet: "Petit Planet"
 honkai_suit_rarity: "Hạng {rarity}"
 about_command.designers: Người thiết kế
 about_command.sponsors: Nhà tài trợ
@@ -772,6 +777,7 @@ show_playstyle_button_label: Lối Chơi
 show_synergy_button_label: Đội Hình
 characters_per_page_modal_title: Số nhân vật mỗi trang
 characters_per_page_num_label: Số
+characters_per_page_button_label: "Số nhân vật mỗi trang ({num})"
 card_settings_hl_substat_select_placeholder: Chọn thuộc tính phụ để tô đậm
 too_many_requests_error_banner_msg: "Nhiều yêu cầu quá, vui lòng thử lại. Nhấp vào nút bền phải để biết thêm thông tin."
 mimo_task_status_claimable: Có thể đổi
@@ -782,6 +788,11 @@ mimo_auto_finish_and_claim_button_label: Tự động hoàn thành nhiệm vụ 
 mimo_auto_finish_and_claim_desc: Hoyo Buddy có thể tự động hoàn thành một số nhiệm vụ và nhận điểm của những nhiêm vụ đã hoàn thành.
 mimo_auto_buy_button_label: Tự động mua quà
 mimo_auto_buy_desc: "Hoyo Buddy sẽ cố gắng mua Nguyên Thạch/Ngọc Ánh Sao/Film Màu khi có thể, và không cố gắng tiết kiệm điểm."
+mimo_auto_buy.all: "Tất cả vật phẩm tiền tệ"
+mimo_auto_buy.most_expensive: "Chỉ vật phẩm đắt nhất"
+mimo_auto_buy_snipe.title: "Săn hàng ngay khi mở bán lại"
+mimo_auto_buy_snipe.desc: "Nguyên Thạch, Ngọc Ánh Sao và Film Màu bán hết rất nhanh. Khi bật tự động mua, Hoyo Buddy sẽ theo dõi cửa hàng và mua ngay khi chúng được mở bán lại, thay vì chờ lượt tự động mua tiếp theo. Chỉ dành cho tài khoản HoYoLAB."
+mimo_auto_buy_snipe.sponsor_perk_message: "Săn hàng ngay khi mở bán lại là đặc quyền nhà tài trợ."
 mimo_cmd_desc: Quản lý sự kiện Mimo Du Lịch
 mimo_view_shop_button_label: Cửa hàng
 mimo_buy_item_select_placeholder: Chọn một món để mua
@@ -811,6 +822,9 @@ challenge_command_assault_desc: Tạo thẻ Tập Kích Nguy Cấp
 gi_mimo_start_desc: "Vui lòng thiết lập sự kiện Mimo Du Lịch trên [HoYoLAB]({url}) trước"
 mimo_auto_draw_button_label: Tự động rút thưởng
 mimo_auto_draw_desc: "Hoyo Buddy sẽ tự động đổi thường cho bạn khi nào có thể; nếu tự động mua và tự động rút thưởng đều bật, bot sẽ cố gắng mua trước và rút thưởng nếu không có đủ điểm"
+mimo_auto_draw.always: "Rút thưởng bất cứ khi nào có thể"
+mimo_auto_draw.spare_only: "Chỉ rút thưởng bằng điểm mà tự động mua không cần đến"
+mimo_auto_draw.sponsor_perk_message: "Giữ điểm cho tự động mua là đặc quyền nhà tài trợ."
 mimo_auto_draw_embed_desc: "Hoyo Buddy đã rút những món sau với {points} điểm.\nNếu bạn thấy mã quà bên dười, vui lòng đổi bằng tay với lệnh </redeem>."
 mimo_point_history_page_footer: "Trang {page}"
 dismissible_hsr_temp2_desc: "Giờ bạn có thể dùng mẫu thẻ Hoyo Buddy 2 cho thẻ nhân vật HSR, chọn trong cài đặt thẻ. Đề nghị bạn dùng ảnh dọc ngang cho mẫu thẻ này."
@@ -887,10 +901,12 @@ accompany_voice_audio_label: Nghe âm thanh
 accompany_voice_lang_select_placeholder: Chọn ngôn ngữ lồng tiếng
 accompany_voice_line_select_placeholder: Chọn một lời thoại
 accompany_view_no_character_set: Bạn chưa đặt nhân vật ghé thắm.
+accompany_settings_hint: "Bạn cũng có thể chọn nhân vật tự động ghé thăm từ danh sách trong </settings>."
 accompany_set_character_button_label: Đặt là nhân vật ghé thăm
 accompany_add_character_button_label: Thêm vào tự động ghé thăm
 accompany_remove_character_button_label: Xóa khỏi tự động ghé thăm
 accompany_now_button_label: Ghé thăm bây giờ
+accompany_read_button_label: "Đọc bài viết"
 accompany_view_character_select_placeholder: Hãy chọn một nhân vật để xem
 user_settings_title: "Cài đặt người dùng"
 user_settings_desc: "Cài đặt ở đây được liên kết với tài khoản Discord của bạn, chúng áp dụng cho tất cả tài khoản game."
@@ -955,6 +971,9 @@ lunar_arcana_owned_count: "Đã có: ×{count}"
 lunar_arcana_card_locked: Chưa nhận
 custom_image_limit_error_title: Đã đạt giới hạn ảnh tự chọn
 custom_image_limit_error_message: "Bạn có thể thêm tối đa {limit} ảnh tự chọn cho mỗi nhân vật. Nhà tài trợ có thể thêm bao nhiêu tùy thích, dùng </sponsor> để tìm hiểu thêm."
+account_limit_error_title: "Đã đạt giới hạn tài khoản"
+account_limit_error_message: "Bạn có thể thêm tối đa {limit} tài khoản. Nhà tài trợ có thể thêm bao nhiêu tùy thích, dùng </sponsor> để tìm hiểu thêm.\n\nBạn vẫn có thể đăng nhập lại để làm mới Cookie của các tài khoản đã thêm."
+account_relogin_button_label: "Đăng nhập lại"
 ai_image_limit_error_title: Đã đạt giới hạn ảnh AI hằng ngày
 ai_image_limit_error_message: "Bạn có thể tạo tối đa {limit} ảnh AI mỗi ngày, giới hạn sẽ được đặt lại {reset_time}. Nhà tài trợ có thể tạo bao nhiêu tùy thích, dùng </sponsor> để tìm hiểu thêm."
 supporter_command_desc: Xem đặc quyền nhà tài trợ và trạng thái tài trợ của bạn
@@ -962,6 +981,7 @@ supporter_embed.title: Đặc quyền nhà tài trợ
 supporter_embed.description: "Nhà tài trợ giúp Hoyo Buddy tiếp tục hoạt động và phát triển. Để cảm ơn, họ nhận được các đặc quyền sau:"
 supporter_embed.perk_auto_task_priority: "Ưu tiên cao nhất trong hàng đợi tác vụ tự động (điểm danh hằng ngày, đổi mã quà, Mimo Du Lịch, v.v.)"
 supporter_embed.perk_accounts: "Không giới hạn số tài khoản (miễn phí: {limit})"
+supporter_embed.perk_new_game_early_access: "Truy cập sớm các trò chơi mới được hỗ trợ"
 supporter_embed.perk_custom_images: "Không giới hạn ảnh tự chọn cho mỗi nhân vật (miễn phí: {limit})"
 supporter_embed.perk_animated_image: "Ảnh động nhân vật trên thẻ build (Genshin Impact, Honkai: Star Rail và Zenless Zone Zero)"
 supporter_embed.perk_animated_custom_images: "Tải lên GIF, WEBP động và MP4 của riêng bạn làm ảnh động nhân vật trên thẻ build và thẻ đội"
@@ -969,6 +989,7 @@ supporter_embed.perk_animated_team_card: "Ảnh động nhân vật trên thẻ 
 supporter_embed.perk_ai_images: "Không giới hạn số lần tạo ảnh AI (miễn phí: {limit} mỗi ngày)"
 supporter_embed.perk_auto_gacha_import: Tự động nhập nhật ký gacha mỗi 6 giờ (Genshin Impact và Zenless Zone Zero)
 supporter_embed.perk_multi_accompany: "Tự động ghé thăm tối đa {limit} nhân vật mỗi tài khoản (miễn phí: 1)"
+supporter_embed.perk_accompany_read: "Tự động ghé thăm còn đọc bài viết về nhân vật để hoàn thành nhiệm vụ đọc hằng ngày, nhận thêm điểm ghé thăm"
 supporter_embed.perk_mimo: "Tự động hóa Mimo Du Lịch tốt hơn: tự động mua sẽ mua ngay Ngọc Ánh Sao và Film Màu khi vừa mở bán lại, nhiệm vụ và lượt mua chạy mỗi giờ (miễn phí: mỗi 4-5 giờ), và tự động rút thưởng có thể giữ lại điểm để mua chúng"
 supporter_embed.perk_discord_role: Vai trò Sponsor trong máy chủ Discord
 supporter_embed.perk_discord_channel: Quyền truy cập kênh dành riêng cho Sponsor trong máy chủ Discord
@@ -1001,3 +1022,8 @@ diary_primogems: Nguyên Thạch
 diary_mora: Mora
 diary_primogem_sources: Nguồn Nguyên Thạch
 diary_last_month: "Tháng trước: {amount}"
+diary_per_day: "{amount} mỗi ngày"
+diary_trailblaze_calendar: "Lịch Khai Phá"
+diary_stellar_jade: "Ngọc Ánh Sao"
+diary_star_rail_pass: "Vé Tinh Cầu"
+diary_stellar_jade_sources: "Nguồn Ngọc Ánh Sao"

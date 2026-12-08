@@ -8,11 +8,20 @@
             "args": "--sentry --schedule --search --prometheus --novelai"
         },
         {
-            "name": "hb-api",
+            "name": "hb-api-a",
             "script": "./run_api.py",
             "interpreter": "./.venv/bin/python",
             "interpreter_args": "-OO",
-            "args": "--sentry"
+            "args": "--sentry --api_port 9200",
+            "kill_timeout": 35000
+        },
+        {
+            "name": "hb-api-b",
+            "script": "./run_api.py",
+            "interpreter": "./.venv/bin/python",
+            "interpreter_args": "-OO",
+            "args": "--sentry --api_port 9201",
+            "kill_timeout": 35000
         },
         {
             "name": "hb-scheduler",

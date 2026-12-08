@@ -1,5 +1,5 @@
 [Unit]
-Description=Traefik proxy for Hoyo Buddy interactions workers
+Description=Traefik proxy for Hoyo Buddy interactions workers and web API
 After=network-online.target
 Wants=network-online.target
 

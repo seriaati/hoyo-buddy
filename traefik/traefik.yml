@@ -7,6 +7,9 @@ entryPoints:
   interactions:
     # Only Cloudflare Tunnel on this machine connects here, Dokploy's Traefik already has 80/443
     address: 127.0.0.1:9080
+  api:
+    # Cloudflare Tunnel sends the web API here, Traefik balances it across hb-api-a and hb-api-b
+    address: 127.0.0.1:9081
 
 providers:
   file:

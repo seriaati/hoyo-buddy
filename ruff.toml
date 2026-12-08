@@ -87,6 +87,7 @@ ignore = [
 "test.py" = ["ALL"]
 "restart.py" = ["print", "subprocess-popen-with-shell-equals-true", "suspicious-subprocess-import", "subprocess-without-shell-equals-true", "start-process-with-partial-path", "try-consider-else"]
 "deploy_interactions.py" = ["print", "hardcoded-bind-all-interfaces"]
+"deploy_api.py" = ["print"]
 "deploy_common.py" = ["print", "suspicious-subprocess-import", "subprocess-without-shell-equals-true", "start-process-with-partial-path", "suspicious-url-open-usage"]
 "tools/*.py" = ["print"]
 "scripts/*.py" = ["ALL"]

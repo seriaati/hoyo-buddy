@@ -1,0 +1,29 @@
+# Dynamic config, goes in /etc/traefik/dynamic/. Ports must match the hb-api-* apps in pm2.json.
+http:
+  routers:
+    hb-api:
+      rule: PathPrefix(`/`)
+      entryPoints:
+        - api
+      service: hb-api
+      middlewares:
+        - hb-api-retry
+
+  middlewares:
+    hb-api-retry:
+      retry:
+        # A replica that is restarting refuses connections before the health check notices, so the
+        # retry lands on the other one. Traefik only retries when no bytes reached the replica
+        attempts: 3
+        initialInterval: 50ms
+
+  services:
+    hb-api:
+      loadBalancer:
+        healthCheck:
+          path: /api/health
+          interval: 2s
+          timeout: 1s
+        servers:
+          - url: http://127.0.0.1:9200
+          - url: http://127.0.0.1:9201

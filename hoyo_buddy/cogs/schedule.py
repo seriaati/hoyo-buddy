@@ -131,7 +131,7 @@ class Schedule(commands.Cog):
     async def run_web_events_notify(self) -> None:
         await WebEventsNotify.execute(self.bot)
 
-    @tasks.loop(hours=1)
+    @tasks.loop(minutes=10)
     async def update_supporter_ids(self) -> None:
         api_key = CONFIG.sponsors_api_key
         if api_key is None:

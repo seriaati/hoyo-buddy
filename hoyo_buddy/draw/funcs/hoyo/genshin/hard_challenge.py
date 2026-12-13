@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 type RGB = tuple[int, int, int]
 
-INK: RGB = (22, 23, 26)
+INK: RGB = (52, 54, 60)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -65,16 +65,16 @@ DARK_THEME = Theme(
 )
 LIGHT_THEME = Theme(
     dark=False,
-    ground=(246, 245, 243),
+    ground=(230, 227, 222),
     text=INK,
     line=INK,
-    fallback_colors=((226, 226, 230), (60, 62, 70)),
+    fallback_colors=((215, 212, 207), (60, 62, 70)),
     header_muted=0.66,
-    muted=0.7,
-    divider=0.12,
-    avatar_fill=0.06,
-    tag_fill=(WHITE, 0.65),
-    rarity_tints={4: ((150, 130, 210), 0.22), 5: ((214, 170, 100), 0.22)},
+    muted=1.0,
+    divider=0.4,
+    avatar_fill=0.07,
+    tag_fill=(WHITE, 0.63),
+    rarity_tints={4: ((150, 130, 210), 0.31), 5: ((214, 170, 100), 0.31)},
     level_strip=0.06,
     scrim=None,
     scrim_start=0.3,
@@ -205,8 +205,8 @@ def _get_band_colors(art: Image.Image, theme: Theme) -> tuple[RGB, RGB]:
     hue, sat = extracted
     if theme.dark:
         return _hls(hue, 0.13, min(sat, 0.4)), _hls(hue, 0.78, min(max(sat * 2, 0.25), 0.7))
-    return _hls(hue, 0.89, min(max(sat * 1.2, 0.4), 0.7)), _hls(
-        hue, 0.3, min(max(sat * 1.2, 0.5), 0.75)
+    return _hls(hue, 0.835, min(max(sat * 1.2, 0.25), 0.45)), _hls(
+        hue, 0.32, min(max(sat * 1.2, 0.5), 0.75)
     )
 
 

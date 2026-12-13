@@ -11,6 +11,7 @@ import hakushin
 import pydantic
 from ambr.utils import remove_html_tags
 from genshin.models import (
+    AnnihilationSimulacrum,
     AnomalyRecord,
     ChallengeBuff,
     DeadlyAssault,
@@ -57,6 +58,7 @@ from hoyo_buddy.utils import blur_uid, get_floor_difficulty
 if TYPE_CHECKING:
     import asyncio
     import concurrent.futures
+    import datetime
     from collections.abc import Mapping, Sequence
 
     import aiohttp
@@ -73,6 +75,7 @@ ShowUIDChallenge: TypeAlias = (
     | ShiyuDefense
     | ShiyuDefenseV2
     | DeadlyAssault
+    | AnnihilationSimulacrum
     | HardChallenge
     | StarRailChallenge
     | StarRailPureFiction
@@ -387,6 +390,10 @@ class ChallengeView(ui.SessionView[ChallengeState]):
             return challenge.schedule_id
         if isinstance(challenge, DeadlyAssault):
             return challenge.id
+        if isinstance(challenge, AnnihilationSimulacrum):
+            # The API has no season ID, the season's start date stands in for it
+            start_time = cast("datetime.datetime", challenge.start_time)
+            return int(f"{start_time:%Y%m%d}")
         if isinstance(challenge, HardChallenge):
             return challenge.season.id
         if isinstance(challenge, AnomalyRecord):
@@ -487,15 +494,16 @@ class ChallengeView(ui.SessionView[ChallengeState]):
                     genshin.models.Character(**chara) for chara in self._raw_characters["list"]
                 ]
 
+        # Checked before the season ID, since a season without data may have no start time
+        try:
+            self.check_challenge_data(challenge)
+        except NoChallengeDataError:
+            return
+
         try:
             season_id = self._get_season_id(challenge, previous=previous)
         except IndexError:
             # No previous season
-            return
-
-        try:
-            self.check_challenge_data(challenge)
-        except NoChallengeDataError:
             return
 
         # Save data to db
@@ -559,6 +567,11 @@ class ChallengeView(ui.SessionView[ChallengeState]):
         if self.challenge_type is ChallengeType.ASSAULT:
             return await client.get_deadly_assault(self.account.uid, previous=previous, raw=True)
 
+        if self.challenge_type is ChallengeType.ANNIHILATION:
+            return await client.get_annihilation_simulacrum(
+                self.account.uid, previous=previous, raw=True
+            )
+
         msg = f"Data fetching for {self.challenge_type!r} is not implemented"
         raise NotImplementedError(msg)
 
@@ -581,6 +594,9 @@ class ChallengeView(ui.SessionView[ChallengeState]):
         elif isinstance(challenge, ShiyuDefenseV2):
             if challenge.brief_info is None:
                 raise exc
+        elif isinstance(challenge, AnnihilationSimulacrum):
+            if not challenge.challenges:
+                raise exc
         elif not challenge.has_data:
             raise exc
 
@@ -592,6 +608,7 @@ class ChallengeView(ui.SessionView[ChallengeState]):
             | ShiyuDefense
             | ShiyuDefenseV2
             | DeadlyAssault
+            | AnnihilationSimulacrum
             | HardChallenge
             | AnomalyRecord,
         ):
@@ -650,6 +667,8 @@ class ChallengeView(ui.SessionView[ChallengeState]):
             )
         if isinstance(self.challenge, DeadlyAssault):
             return await draw_funcs.draw_assault_card(draw_input, self.challenge, uid)
+        if isinstance(self.challenge, AnnihilationSimulacrum):
+            return await draw_funcs.draw_annihilation_card(draw_input, self.challenge, uid)
         if isinstance(self.challenge, HardChallenge):
             async with hakushin.HakushinAPI(
                 hakushin.Game.GI, lang=locale_to_hakushin_lang(locale)

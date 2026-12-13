@@ -1,3 +1,4 @@
+from .annihilation import AnnihilationCard
 from .assault import AssaultCard
 from .build_card import ZZZAgentCard
 from .build_card4 import ZZZAgentCard4

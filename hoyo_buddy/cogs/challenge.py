@@ -195,6 +195,22 @@ class Challenge(
     ) -> None:
         await self.challenge_command(i, ChallengeType.ASSAULT, user, account)
 
+    @zzz.command(
+        name=app_commands.locale_str("annihilation"),
+        description=COMMANDS["challenge zzz annihilation"].description,
+    )
+    @app_commands.rename(**get_rename_kwargs(user=True, account=True))
+    @app_commands.describe(**get_describe_kwargs(user=True, account=True))
+    async def annihilation_command(
+        self,
+        i: Interaction,
+        user: User = None,
+        account: app_commands.Transform[
+            HoyoAccount | None, HoyoAccountTransformer(COMMANDS["challenge zzz annihilation"].games)
+        ] = None,
+    ) -> None:
+        await self.challenge_command(i, ChallengeType.ANNIHILATION, user, account)
+
     @abyss_command.autocomplete("account")
     @img_theater_command.autocomplete("account")
     @hard_challenge_command.autocomplete("account")
@@ -204,6 +220,7 @@ class Challenge(
     @anomaly_command.autocomplete("account")
     @shiyu_command.autocomplete("account")
     @assault_command.autocomplete("account")
+    @annihilation_command.autocomplete("account")
     @handle_autocomplete_errors
     async def acc_autocomplete(
         self, i: Interaction, current: str

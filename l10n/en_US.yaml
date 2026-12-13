@@ -817,6 +817,8 @@ dismissible_card_settings_v2: "Card settings have been revamped to be more organ
 mimo_lottery_info_hoyolab_decos: "...and {num} HoYoLAB decorations"
 zzz_deadly_assault: Deadly Assault
 challenge_command_assault_desc: Generate Deadly Assault card
+zzz_annihilation_simulacrum: Annihilation Simulacrum
+challenge_command_annihilation_desc: Generate Annihilation Simulacrum card
 gi_mimo_start_desc: "Please set up the Traveling Mimo event on [HoYoLAB]({url}) first"
 mimo_auto_draw_button_label: Auto prize draw
 mimo_auto_draw_desc: "Hoyo Buddy will draw prizes for you with your points."

@@ -1,6 +1,7 @@
 import genshin.models
 
 __all__ = (
+    "AnnihilationSimulacrum",
     "AnomalyRecord",
     "DeadlyAssault",
     "HardChallenge",
@@ -39,6 +40,10 @@ class ShiyuDefense(genshin.models.ShiyuDefense):
 
 
 class DeadlyAssault(genshin.models.DeadlyAssault):
+    lang: str
+
+
+class AnnihilationSimulacrum(genshin.models.AnnihilationSimulacrum):
     lang: str
 
 

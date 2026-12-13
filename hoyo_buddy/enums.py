@@ -144,6 +144,7 @@ class ChallengeType(StrEnum):
     IMG_THEATER = "img_theater_large_block_title"
     SHIYU_DEFENSE = "Shiyu defense"
     ASSAULT = "zzz_deadly_assault"
+    ANNIHILATION = "zzz_annihilation_simulacrum"
     HARD_CHALLENGE = "hard_challenge"
     ANOMALY = "anomaly_arbitration"
 

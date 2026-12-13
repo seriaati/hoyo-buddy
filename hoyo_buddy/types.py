@@ -20,6 +20,7 @@ Challenge: TypeAlias = (
     | genshin.models.ImgTheaterData
     | genshin.models.ShiyuDefense
     | genshin.models.DeadlyAssault
+    | genshin.models.AnnihilationSimulacrum
     | genshin.models.HardChallenge
     | genshin.models.AnomalyRecord
     | genshin.models.ShiyuDefenseV2
@@ -32,6 +33,7 @@ ChallengeWithLang: TypeAlias = (
     | models.ImgTheaterData
     | models.ShiyuDefense
     | models.DeadlyAssault
+    | models.AnnihilationSimulacrum
     | models.HardChallenge
     | models.AnomalyRecord
     | models.ShiyuDefenseV2

@@ -557,7 +557,7 @@ GAME_CHALLENGE_TYPES: Final[dict[Game, tuple[ChallengeType, ...]]] = {
         ChallengeType.APC_SHADOW,
         ChallengeType.ANOMALY,
     ),
-    Game.ZZZ: (ChallengeType.SHIYU_DEFENSE, ChallengeType.ASSAULT),
+    Game.ZZZ: (ChallengeType.SHIYU_DEFENSE, ChallengeType.ASSAULT, ChallengeType.ANNIHILATION),
 }
 CHALLENGE_TYPE_GAMES = {
     type_: game for game, types in GAME_CHALLENGE_TYPES.items() for type_ in types

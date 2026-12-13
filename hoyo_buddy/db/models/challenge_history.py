@@ -26,6 +26,7 @@ CHALLENGE_MODELS: dict[ChallengeType, type[Challenge]] = {
     ChallengeType.IMG_THEATER: genshin.models.ImgTheaterData,
     ChallengeType.SHIYU_DEFENSE: genshin.models.ShiyuDefense,
     ChallengeType.ASSAULT: genshin.models.DeadlyAssault,
+    ChallengeType.ANNIHILATION: genshin.models.AnnihilationSimulacrum,
     ChallengeType.APC_SHADOW: genshin.models.StarRailAPCShadow,
     ChallengeType.MOC: genshin.models.StarRailChallenge,
     ChallengeType.PURE_FICTION: genshin.models.StarRailPureFiction,
@@ -104,7 +105,12 @@ class ChallengeHistory(BaseModel):
     ) -> None:
         data = cls.load_data(raw, challenge_type=challenge_type)
 
-        if isinstance(data, genshin.models.SpiralAbyss | genshin.models.DeadlyAssault):
+        if isinstance(
+            data,
+            genshin.models.SpiralAbyss
+            | genshin.models.DeadlyAssault
+            | genshin.models.AnnihilationSimulacrum,
+        ):
             start_time = data.start_time
             end_time = data.end_time
             name = None

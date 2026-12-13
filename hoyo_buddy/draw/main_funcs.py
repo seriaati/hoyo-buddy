@@ -1130,6 +1130,21 @@ async def draw_assault_card(
     return File(buffer, filename=draw_input.filename)
 
 
+async def draw_annihilation_card(
+    draw_input: DrawInput, data: genshin.models.AnnihilationSimulacrum, uid: int | None = None
+) -> File:
+    urls: list[str] = []
+    for challenge in data.challenges:
+        urls.extend((challenge.boss.icon, challenge.boss.medal.icon))
+        urls.extend(agent.icon for agent in challenge.agents)
+    await download_images(urls, draw_input.session)
+
+    card = funcs.zzz.AnnihilationCard(data, draw_input.locale, uid)
+    buffer = await run_draw(draw_input, card.draw)
+    buffer.seek(0)
+    return File(buffer, filename=draw_input.filename)
+
+
 async def draw_hard_challenge(
     draw_input: DrawInput,
     data: genshin.models.HardChallenge,

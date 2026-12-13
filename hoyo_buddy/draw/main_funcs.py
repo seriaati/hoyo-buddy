@@ -768,6 +768,20 @@ async def fetch_zzz_draw_data(
     )
 
 
+def _get_zzz_agent_image(
+    agent: ZZZFullAgent | ZZZEnkaCharacter,
+    draw_data: ZZZDrawData,
+    *,
+    template: Literal[1, 2, 3, 4],
+    custom_image: str | None,
+) -> str:
+    if template == 1:
+        return draw_data.agent_images.get(agent.outfit_id or agent.id, "")
+    if template == 2:
+        return draw_data.agent_images.get(agent.id, "")
+    return custom_image or draw_data.agent_images.get(agent.id, "")
+
+
 async def draw_zzz_build_card(
     draw_input: DrawInput,
     agent: ZZZFullAgent | ZZZEnkaCharacter,
@@ -786,26 +800,13 @@ async def draw_zzz_build_card(
     uid: int | None,
 ) -> BytesIO:
     draw_data = await fetch_zzz_draw_data([agent], template=template, use_m3_art=use_m3_art)
-
-    if template == 1:
-        image = draw_data.agent_images.get(agent.outfit_id or agent.id, "")
-    elif template == 2:
-        image = draw_data.agent_images.get(agent.id, "")
-    else:  # 3, 4
-        image = custom_image or draw_data.agent_images.get(agent.id, "")
+    image = _get_zzz_agent_image(agent, draw_data, template=template, custom_image=custom_image)
 
     if not image:
         async with hb_data.ZZZClient() as client:
             await client.download(force=True)
-
-    draw_data = await fetch_zzz_draw_data([agent], template=template, use_m3_art=use_m3_art)
-
-    if template == 1:
-        image = draw_data.agent_images.get(agent.outfit_id or agent.id, "")
-    elif template == 2:
-        image = draw_data.agent_images.get(agent.id, "")
-    else:  # 3, 4
-        image = custom_image or draw_data.agent_images.get(agent.id, "")
+        draw_data = await fetch_zzz_draw_data([agent], template=template, use_m3_art=use_m3_art)
+        image = _get_zzz_agent_image(agent, draw_data, template=template, custom_image=custom_image)
 
     urls: list[str] = [image]
     urls.extend(draw_data.disc_icons.values())

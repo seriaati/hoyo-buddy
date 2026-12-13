@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import functools
 import io
+import itertools
 import math
 import pathlib
 from collections import OrderedDict
@@ -92,6 +94,17 @@ class _ResizedImageCache:
 
 
 _resized_cache = _ResizedImageCache(max_bytes=128 * 1024 * 1024)
+
+
+@functools.lru_cache(maxsize=128)
+def _load_font(path: str, size: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(path, size)
+
+
+@functools.cache
+def _font_codepoints(path: str) -> frozenset[int]:
+    with TTFont(path) as font:
+        return frozenset(itertools.chain.from_iterable(t.cmap for t in font["cmap"].tables))
 
 
 class TextBBox(NamedTuple):
@@ -425,7 +438,7 @@ class Drawer:
             # Can't find italic variant, use regular instead
             style = style.replace("_italic", "")  # pyright: ignore [reportAssignmentType]
 
-        return ImageFont.truetype(font_map[style], size)
+        return _load_font(font_map[style], size)
 
     def find_font_mapping(
         self, locale: Locale, mapping: FontMapping
@@ -519,10 +532,6 @@ class Drawer:
             image = Image.fromarray(data)
 
         return image
-
-    @staticmethod
-    def has_glyph(font: TTFont, char: str) -> bool:
-        return any(ord(char) in table.cmap for table in font["cmap"].tables)
 
     @staticmethod
     def detect_locale_from_text(
@@ -665,20 +674,20 @@ class Drawer:
         gothic: bool,
     ) -> ImageFont.FreeTypeFont:
         font = self.get_font(size, style, locale=locale, sans=sans, gothic=gothic)
-        tt_font = TTFont(font.path)  # pyright: ignore[reportArgumentType]
+        codepoints = _font_codepoints(font.path)
 
-        if any(not self.has_glyph(tt_font, char) for char in text):
+        if any(ord(char) not in codepoints for char in text):
             font = self.get_font(size, style, locale=locale)
-            tt_font = TTFont(font.path)  # pyright: ignore[reportArgumentType]
+            codepoints = _font_codepoints(font.path)
 
-        missing = {c for c in text if c.isprintable() and not self.has_glyph(tt_font, c)}
+        missing = {c for c in text if c.isprintable() and ord(c) not in codepoints}
         if not missing:
             return font
 
         # CJK fonts cover symbols like ★ that the Latin, Thai and Arabic fonts lack
         fallback = self.get_font(size, style, locale=Locale.japanese, sans=sans, gothic=gothic)
-        fallback_tt_font = TTFont(fallback.path)  # pyright: ignore[reportArgumentType]
-        fallback_chars = frozenset(c for c in missing if self.has_glyph(fallback_tt_font, c))
+        fallback_codepoints = _font_codepoints(fallback.path)
+        fallback_chars = frozenset(c for c in missing if ord(c) in fallback_codepoints)
         if not fallback_chars:
             return font
         return FallbackFont(font, fallback, fallback_chars)

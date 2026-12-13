@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Literal, NamedTuple, cast
 import ambr
 import hakushin
 import hb_data
+import sentry_sdk
 from discord import File
 
 from hoyo_buddy.constants import (
@@ -15,6 +16,7 @@ from hoyo_buddy.constants import (
     ANIMATED_CARD_QUALITY,
     ANIMATED_CARD_SCALE,
     ANIMATED_TEAM_CARD_SCALE,
+    DRAW_TRANSACTION_OP,
     HSR_DEFAULT_ART_URL,
     TRAVELER_IDS,
     ZZZ_TEAM_IMAGE_OVERRIDES,
@@ -40,7 +42,7 @@ from hoyo_buddy.utils import get_static_img_path
 from .static import ZZZ_V2_GAME_RECORD, download_images
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
     from io import BytesIO
     from pathlib import Path
 
@@ -110,6 +112,17 @@ class Animation(NamedTuple):
     method: int
 
 
+async def run_draw[*Ts, T](draw_input: DrawInput, func: Callable[[*Ts], T], *args: *Ts) -> T:
+    """Run a draw function in the draw executor, timed as a Sentry transaction.
+
+    The transaction also covers waiting for a free worker and pickling the arguments and result.
+    """
+    target = func.func if isinstance(func, functools.partial) else func
+    name = getattr(target, "__qualname__", type(target).__qualname__)
+    with sentry_sdk.start_transaction(op=DRAW_TRANSACTION_OP, name=name):
+        return await draw_input.loop.run_in_executor(draw_input.executor, func, *args)
+
+
 async def resolve_animation(
     draw_input: DrawInput,
     animation: SpineData | CustomAnimation,
@@ -135,7 +148,7 @@ async def resolve_animation(
             focus=(animation.focus_x, animation.focus_y),
             card_scale=card_scale,
         )
-        path, offset = await draw_input.loop.run_in_executor(draw_input.executor, frame)
+        path, offset = await run_draw(draw_input, frame)
         return Animation(path, offset, ANIMATED_CARD_QUALITY, ANIMATED_CARD_METHOD)
     return Animation(path, (animation.x, animation.y), animation.quality, animation.method)
 
@@ -183,8 +196,8 @@ async def draw_item_list_card(
     await download_images(
         [item.icon for item in items if item.icon is not None], draw_input.session
     )
-    buffer = await draw_input.loop.run_in_executor(
-        draw_input.executor, funcs.draw_item_list, items, draw_input.dark_mode, draw_input.locale
+    buffer = await run_draw(
+        draw_input, funcs.draw_item_list, items, draw_input.dark_mode, draw_input.locale
     )
     buffer.seek(0)
     return File(buffer, filename=draw_input.filename)
@@ -192,9 +205,7 @@ async def draw_item_list_card(
 
 async def draw_checkin_card(draw_input: DrawInput, rewards: list[Reward]) -> BytesIO:
     await download_images([r.icon for r in rewards], draw_input.session)
-    return await draw_input.loop.run_in_executor(
-        draw_input.executor, funcs.draw_checkin_card, rewards, draw_input.dark_mode
-    )
+    return await run_draw(draw_input, funcs.draw_checkin_card, rewards, draw_input.dark_mode)
 
 
 async def draw_hsr_build_card(
@@ -234,8 +245,8 @@ async def draw_hsr_build_card(
             anim = await resolve_animation(
                 draw_input, animation, mask="hsr-build-card/img/mask.png"
             )
-            return await draw_input.loop.run_in_executor(
-                draw_input.executor,
+            return await run_draw(
+                draw_input,
                 funcs.hsr.draw_animated_hsr_build_card,
                 character,
                 draw_input.locale,
@@ -250,8 +261,8 @@ async def draw_hsr_build_card(
                 show_substat_rolls,
                 show_substat_breakdown,
             )
-        return await draw_input.loop.run_in_executor(
-            draw_input.executor,
+        return await run_draw(
+            draw_input,
             funcs.hsr.draw_hsr_build_card,
             character,
             draw_input.locale,
@@ -282,17 +293,13 @@ async def draw_hsr_build_card(
         draw = functools.partial(
             card.draw_animated, anim.path, anim.offset, quality=anim.quality, method=anim.method
         )
-        return await draw_input.loop.run_in_executor(draw_input.executor, draw)
-    return await draw_input.loop.run_in_executor(draw_input.executor, card.draw)
+        return await run_draw(draw_input, draw)
+    return await run_draw(draw_input, card.draw)
 
 
 async def draw_hsr_notes_card(draw_input: DrawInput, notes: StarRailNote) -> BytesIO:
-    return await draw_input.loop.run_in_executor(
-        draw_input.executor,
-        funcs.hsr.draw_hsr_notes_card,
-        notes,
-        draw_input.locale,
-        draw_input.dark_mode,
+    return await run_draw(
+        draw_input, funcs.hsr.draw_hsr_notes_card, notes, draw_input.locale, draw_input.dark_mode
     )
 
 
@@ -347,12 +354,12 @@ async def draw_gi_build_card(
             draw = functools.partial(
                 card.draw_animated, anim.path, anim.offset, quality=anim.quality, method=anim.method
             )
-        buffer = await draw_input.loop.run_in_executor(draw_input.executor, draw)
+        buffer = await run_draw(draw_input, draw)
     elif animation is not None:
         await download_images(urls, draw_input.session)
         anim = await resolve_animation(draw_input, animation, mask="gi-build-card/mask.png")
-        buffer = await draw_input.loop.run_in_executor(
-            draw_input.executor,
+        buffer = await run_draw(
+            draw_input,
             funcs.genshin.draw_animated_genshin_card,
             draw_input.locale,
             draw_input.dark_mode,
@@ -370,8 +377,8 @@ async def draw_gi_build_card(
         )
     else:
         await download_images(urls, draw_input.session)
-        buffer = await draw_input.loop.run_in_executor(
-            draw_input.executor,
+        buffer = await run_draw(
+            draw_input,
             funcs.genshin.draw_genshin_card,
             draw_input.locale,
             draw_input.dark_mode,
@@ -390,8 +397,8 @@ async def draw_gi_notes_card(draw_input: DrawInput, notes: genshin.models.Notes)
     await download_images(
         [exped.character_icon for exped in notes.expeditions], session=draw_input.session
     )
-    return await draw_input.loop.run_in_executor(
-        draw_input.executor,
+    return await run_draw(
+        draw_input,
         funcs.genshin.draw_genshin_notes_card,
         notes,
         draw_input.locale,
@@ -406,12 +413,8 @@ async def draw_farm_card(draw_input: DrawInput, farm_data: list[FarmData]) -> Fi
         + [w.icon for data in farm_data for w in data.weapons]
     )
     await download_images(image_urls, session=draw_input.session)
-    buffer = await draw_input.loop.run_in_executor(
-        draw_input.executor,
-        funcs.draw_farm_card,
-        farm_data,
-        draw_input.locale,
-        draw_input.dark_mode,
+    buffer = await run_draw(
+        draw_input, funcs.draw_farm_card, farm_data, draw_input.locale, draw_input.dark_mode
     )
     buffer.seek(0)
     return File(buffer, filename=draw_input.filename)
@@ -428,8 +431,8 @@ async def draw_gi_characters_card(
     urls.extend(pc_icons[str(c.id)] for c in characters if str(c.id) in pc_icons)
 
     await download_images(urls, draw_input.session)
-    buffer = await draw_input.loop.run_in_executor(
-        draw_input.executor,
+    buffer = await run_draw(
+        draw_input,
         funcs.genshin.draw_character_card,
         characters,
         pc_icons,
@@ -455,8 +458,8 @@ async def draw_hsr_characters_card(
     urls.extend(pc_icons[str(c.id)] for c in characters if str(c.id) in pc_icons)
 
     await download_images(urls, draw_input.session)
-    buffer = await draw_input.loop.run_in_executor(
-        draw_input.executor,
+    buffer = await run_draw(
+        draw_input,
         funcs.hsr.draw_character_card,
         characters,
         pc_icons,
@@ -509,14 +512,14 @@ async def draw_spiral_abyss_card(
         traveler_element=traveler.element if traveler is not None else None,
         uid=uid,
     )
-    buffer = await draw_input.loop.run_in_executor(draw_input.executor, card.draw)
+    buffer = await run_draw(draw_input, card.draw)
     buffer.seek(0)
     return File(buffer, filename=draw_input.filename)
 
 
 async def draw_exploration_card(draw_input: DrawInput, user: PartialGenshinUserStats) -> BytesIO:
-    return await draw_input.loop.run_in_executor(
-        draw_input.executor,
+    return await run_draw(
+        draw_input,
         funcs.genshin.ExplorationCard(user, draw_input.dark_mode, draw_input.locale).draw,
     )
 
@@ -531,8 +534,8 @@ async def draw_moc_card(
         icons = [chara.icon for chara in node_1_avatars + node_2_avatars + node_3_avatars]
         await download_images(icons, draw_input.session)
 
-    buffer = await draw_input.loop.run_in_executor(
-        draw_input.executor, funcs.hsr.moc.MOCCard(data, season, draw_input.locale, uid).draw
+    buffer = await run_draw(
+        draw_input, funcs.hsr.moc.MOCCard(data, season, draw_input.locale, uid).draw
     )
     buffer.seek(0)
     return File(buffer, filename=draw_input.filename)
@@ -551,8 +554,8 @@ async def draw_pure_fiction_card(
         icons = [chara.icon for chara in node_1_avatars + node_2_avatars + node_3_avatars]
         await download_images(icons, draw_input.session)
 
-    buffer = await draw_input.loop.run_in_executor(
-        draw_input.executor,
+    buffer = await run_draw(
+        draw_input,
         funcs.hsr.pure_fiction.PureFictionCard(data, season, draw_input.locale, uid).draw,
     )
     buffer.seek(0)
@@ -569,9 +572,8 @@ async def draw_apc_shadow_card(
         icons = [chara.icon for chara in node_1_avatars + node_2_avatars + node_3_avatars]
         await download_images(icons, draw_input.session)
 
-    buffer = await draw_input.loop.run_in_executor(
-        draw_input.executor,
-        funcs.hsr.apc_shadow.APCShadowCard(data, season, draw_input.locale, uid).draw,
+    buffer = await run_draw(
+        draw_input, funcs.hsr.apc_shadow.APCShadowCard(data, season, draw_input.locale, uid).draw
     )
     buffer.seek(0)
     return File(buffer, filename=draw_input.filename)
@@ -606,8 +608,8 @@ async def draw_img_theater_card(
 
     await download_images(icons, draw_input.session)
 
-    buffer = await draw_input.loop.run_in_executor(
-        draw_input.executor,
+    buffer = await run_draw(
+        draw_input,
         funcs.genshin.ImgTheaterCard(
             data, chara_consts, character_icons, draw_input.locale, traveler_element, uid
         ).draw,
@@ -622,9 +624,8 @@ async def draw_lunar_arcana_card(draw_input: DrawInput, collection: LunarArcanaC
         [card.icon for card in collection.cards if card.unlocked], draw_input.session
     )
 
-    buffer = await draw_input.loop.run_in_executor(
-        draw_input.executor,
-        funcs.genshin.LunarArcanaCollectionCard(collection, draw_input.locale).draw,
+    buffer = await run_draw(
+        draw_input, funcs.genshin.LunarArcanaCollectionCard(collection, draw_input.locale).draw
     )
 
     buffer.seek(0)
@@ -632,12 +633,8 @@ async def draw_lunar_arcana_card(draw_input: DrawInput, collection: LunarArcanaC
 
 
 async def draw_zzz_notes_card(draw_input: DrawInput, notes: ZZZNotes) -> BytesIO:
-    return await draw_input.loop.run_in_executor(
-        draw_input.executor,
-        funcs.zzz.draw_zzz_notes,
-        notes,
-        draw_input.locale,
-        draw_input.dark_mode,
+    return await run_draw(
+        draw_input, funcs.zzz.draw_zzz_notes, notes, draw_input.locale, draw_input.dark_mode
     )
 
 
@@ -881,8 +878,8 @@ async def draw_zzz_build_card(
         draw = functools.partial(
             card.draw_animated, anim.path, anim.offset, quality=anim.quality, method=anim.method
         )
-        return await draw_input.loop.run_in_executor(draw_input.executor, draw)
-    return await draw_input.loop.run_in_executor(draw_input.executor, card.draw)
+        return await run_draw(draw_input, draw)
+    return await run_draw(draw_input, card.draw)
 
 
 async def draw_zzz_characters_card(
@@ -894,8 +891,8 @@ async def draw_zzz_characters_card(
     urls.extend(guide.weapon.icon for guide in guides.values() if guide.weapon is not None)
 
     await download_images(urls, draw_input.session)
-    buffer = await draw_input.loop.run_in_executor(
-        draw_input.executor,
+    buffer = await run_draw(
+        draw_input,
         funcs.zzz.draw_big_agent_card,
         agents,
         guides,
@@ -909,8 +906,8 @@ async def draw_zzz_characters_card(
 
 async def draw_zzz_bangboos_card(draw_input: DrawInput, bangboos: Sequence[ZZZBaseBangboo]) -> File:
     await download_images([bangboo.icon for bangboo in bangboos], draw_input.session)
-    buffer = await draw_input.loop.run_in_executor(
-        draw_input.executor,
+    buffer = await run_draw(
+        draw_input,
         funcs.zzz.draw_big_bangboo_card,
         bangboos,
         draw_input.dark_mode,
@@ -929,8 +926,8 @@ async def draw_honkai_suits_card(draw_input: DrawInput, suits: Sequence[FullBatt
 
     await download_images(urls, draw_input.session, ignore_error=True)
 
-    buffer = await draw_input.loop.run_in_executor(
-        draw_input.executor,
+    buffer = await run_draw(
+        draw_input,
         funcs.hoyo.honkai.draw_big_suit_card,
         suits,
         draw_input.locale,
@@ -979,10 +976,8 @@ async def draw_zzz_team_card(
     )
     if animations:
         framed = await resolve_team_animations(draw_input, animations, game=Game.ZZZ)
-        return await draw_input.loop.run_in_executor(
-            draw_input.executor, card.draw_animated_team, framed
-        )
-    return await draw_input.loop.run_in_executor(draw_input.executor, card.draw)
+        return await run_draw(draw_input, card.draw_animated_team, framed)
+    return await run_draw(draw_input, card.draw)
 
 
 async def draw_hsr_team_card(
@@ -1015,10 +1010,8 @@ async def draw_hsr_team_card(
     )
     if animations:
         framed = await resolve_team_animations(draw_input, animations, game=Game.STARRAIL)
-        return await draw_input.loop.run_in_executor(
-            draw_input.executor, card.draw_animated, framed
-        )
-    return await draw_input.loop.run_in_executor(draw_input.executor, card.draw)
+        return await run_draw(draw_input, card.draw_animated, framed)
+    return await run_draw(draw_input, card.draw)
 
 
 async def draw_gi_team_card(
@@ -1047,10 +1040,8 @@ async def draw_gi_team_card(
     )
     if animations:
         framed = await resolve_team_animations(draw_input, animations, game=Game.GENSHIN)
-        return await draw_input.loop.run_in_executor(
-            draw_input.executor, card.draw_animated, framed
-        )
-    return await draw_input.loop.run_in_executor(draw_input.executor, card.draw)
+        return await run_draw(draw_input, card.draw_animated, framed)
+    return await run_draw(draw_input, card.draw)
 
 
 async def draw_shiyu_card(
@@ -1092,7 +1083,7 @@ async def draw_shiyu_card(
     await download_images(urls, draw_input.session)
 
     card = funcs.zzz.ShiyuDefenseCard(shiyu, agent_ranks, uid, locale=draw_input.locale)
-    buffer = await draw_input.loop.run_in_executor(draw_input.executor, card.draw)
+    buffer = await run_draw(draw_input, card.draw)
 
     buffer.seek(0)
     return File(buffer, filename=draw_input.filename)
@@ -1116,7 +1107,7 @@ async def draw_block_list_card(
     await download_images(urls, draw_input.session)
 
     card = funcs.block_list.BlockListCard(block_lists, dark_mode=draw_input.dark_mode)
-    buffer = await draw_input.loop.run_in_executor(draw_input.executor, card.draw)
+    buffer = await run_draw(draw_input, card.draw)
     buffer.seek(0)
     return File(buffer, filename=draw_input.filename)
 
@@ -1134,7 +1125,7 @@ async def draw_assault_card(
     await download_images(urls, draw_input.session)
 
     card = funcs.zzz.AssaultCard(data, draw_input.locale, uid)
-    buffer = await draw_input.loop.run_in_executor(draw_input.executor, card.draw)
+    buffer = await run_draw(draw_input, card.draw)
     buffer.seek(0)
     return File(buffer, filename=draw_input.filename)
 
@@ -1175,7 +1166,7 @@ async def draw_hard_challenge(
         stygian_detail=stygian_detail,
         dark_mode=draw_input.dark_mode,
     )
-    buffer = await draw_input.loop.run_in_executor(draw_input.executor, card.draw)
+    buffer = await run_draw(draw_input, card.draw)
     buffer.seek(0)
     return File(buffer, filename=draw_input.filename)
 
@@ -1194,7 +1185,7 @@ async def draw_anomaly_card(
     await download_images(urls, draw_input.session)
 
     card = funcs.hsr.AnomalyArbitrationCard(data, draw_input.locale, uid)
-    buffer = await draw_input.loop.run_in_executor(draw_input.executor, card.draw)
+    buffer = await run_draw(draw_input, card.draw)
     buffer.seek(0)
     return File(buffer, filename=draw_input.filename)
 
@@ -1219,7 +1210,7 @@ async def draw_shiyu_v2_card(
     await download_images(urls, draw_input.session)
 
     card = funcs.zzz.ShiyuV2Card(shiyu, uid=uid, locale=draw_input.locale)
-    buffer = await draw_input.loop.run_in_executor(draw_input.executor, card.draw)
+    buffer = await run_draw(draw_input, card.draw)
 
     buffer.seek(0)
     return File(buffer, filename=draw_input.filename)
@@ -1245,6 +1236,6 @@ async def draw_gacha_summary_card(draw_input: DrawInput, summary: GachaSummary) 
         urls.extend((item.art_url, item.icon_url))
     await download_images(urls, draw_input.session)
 
-    buffer = await draw_input.loop.run_in_executor(draw_input.executor, card.draw)
+    buffer = await run_draw(draw_input, card.draw)
     buffer.seek(0)
     return File(buffer, filename=draw_input.filename)

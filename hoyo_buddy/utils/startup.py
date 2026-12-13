@@ -13,12 +13,13 @@ from sentry_sdk.integrations.loguru import LoguruIntegration
 from sentry_sdk.integrations.redis import RedisIntegration
 
 from hoyo_buddy.config import CONFIG
+from hoyo_buddy.constants import DRAW_TRACES_SAMPLE_RATE, DRAW_TRANSACTION_OP
 from hoyo_buddy.utils.misc import get_project_version, should_capture_error
 
 if TYPE_CHECKING:
     from collections.abc import Coroutine
 
-    from sentry_sdk.types import Event, Hint
+    from sentry_sdk.types import Event, Hint, SamplingContext
 
 __all__ = ("setup_async_event_loop", "setup_sentry", "wrap_task_factory")
 
@@ -79,6 +80,13 @@ def _group_logs_by_call_site(event: Event, hint: Hint) -> Event:
     return event
 
 
+def _sample_traces(sampling_context: SamplingContext) -> float:
+    # Ignores incoming traces' sampling decisions on purpose, so only card renders are traced
+    if sampling_context["transaction_context"]["op"] == DRAW_TRANSACTION_OP:
+        return DRAW_TRACES_SAMPLE_RATE
+    return 0.0
+
+
 def setup_sentry(sentry_dsn: str | None) -> None:
     if not CONFIG.sentry:
         logger.info("Sentry is disabled in the configuration.")
@@ -101,6 +109,7 @@ def setup_sentry(sentry_dsn: str | None) -> None:
         release=get_project_version(),
         enable_logs=True,
         before_send=_group_logs_by_call_site,
+        traces_sampler=_sample_traces,
     )
 
 

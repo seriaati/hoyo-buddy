@@ -1221,6 +1221,10 @@ missing sub stats before raising existing ones.
 
 DC_MAX_FILESIZE = 20 * 1024 * 1024  # 20 MB
 
+DRAW_TRANSACTION_OP = "draw"
+DRAW_TRACES_SAMPLE_RATE = 0.1
+"""Share of card renders sent to Sentry as transactions, the only transactions sampled."""
+
 NO_MASKED_LINK_GUILDS = {998109815521947678}
 """Discord servers that have masked links AutoMod rules."""
 

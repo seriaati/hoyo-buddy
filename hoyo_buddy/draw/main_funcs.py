@@ -704,7 +704,7 @@ async def fetch_zzz_draw_data(
     fetch_agent_images = False
 
     for agent in agents:
-        if agent.id not in name_datas:
+        if agent.id not in name_datas or "Avatar_" in name_datas[agent.id]:
             fetch_name_data = True
 
         if agent.id not in agent_images or (

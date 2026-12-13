@@ -1012,7 +1012,9 @@ class Drawer:
         """Save an image to a BytesIO object, resizing it if it exceeds the Discord file size limit."""
         while True:
             bytes_obj = io.BytesIO()
-            img.save(bytes_obj, format="WEBP", lossless=True)
+            # The lowest lossless effort is still pixel-identical, and encodes build cards
+            # ~10x faster than the default for ~25% bigger files
+            img.save(bytes_obj, format="WEBP", lossless=True, quality=0, method=0)
             size_in_bytes = bytes_obj.tell()
 
             if size_in_bytes < DC_MAX_FILESIZE:

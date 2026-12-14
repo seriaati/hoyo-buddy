@@ -31,7 +31,10 @@ def _px(value: float) -> int:
     return round(value * SCALE)
 
 
-def _format_duration(duration: datetime.timedelta) -> str:
+def _format_duration(duration: datetime.timedelta | None) -> str:
+    # None when the boss hasn't been challenged
+    if duration is None:
+        return "--:--"
     minutes, seconds = divmod(int(duration.total_seconds()), 60)
     return f"{minutes:02d}:{seconds:02d}"
 
@@ -172,7 +175,9 @@ class AnnihilationCard:
             size=43,
             locale=self.locale,
         )
-        total = sum((c.duration for c in data.challenges), datetime.timedelta())
+        total = sum(
+            (c.duration for c in data.challenges if c.duration is not None), datetime.timedelta()
+        )
         tbox = drawer.write(
             _format_duration(total),
             position=(87, 1016),

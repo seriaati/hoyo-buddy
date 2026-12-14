@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import datetime
 import pickle
 from typing import TYPE_CHECKING, Any, cast
 
@@ -27,6 +28,7 @@ CHALLENGE_MODELS: dict[ChallengeType, type[Challenge]] = {
     ChallengeType.SHIYU_DEFENSE: genshin.models.ShiyuDefense,
     ChallengeType.ASSAULT: genshin.models.DeadlyAssault,
     ChallengeType.ANNIHILATION: genshin.models.AnnihilationSimulacrum,
+    ChallengeType.LABYRINTH: genshin.models.LabyrinthSummary,
     ChallengeType.APC_SHADOW: genshin.models.StarRailAPCShadow,
     ChallengeType.MOC: genshin.models.StarRailChallenge,
     ChallengeType.PURE_FICTION: genshin.models.StarRailPureFiction,
@@ -132,6 +134,12 @@ class ChallengeHistory(BaseModel):
             start_time = season.begin_time.datetime
             end_time = season.end_time.datetime
             name = season.name
+        elif isinstance(data, genshin.models.LabyrinthSummary):
+            # The API only gives the time left in the season, so the season starts when it
+            # was first fetched; later updates keep that start time
+            start_time = datetime.datetime.now(datetime.UTC)
+            end_time = start_time + data.season.time_remaining
+            name = None
         else:
             season = next((season for season in data.seasons if season.id == season_id), None)
             if season is None:
@@ -153,6 +161,14 @@ class ChallengeHistory(BaseModel):
                 json_data=raw,
             )
         except IntegrityError:
+            values: dict[str, Any] = {
+                "name": name,
+                "lang": lang,
+                "json_data": raw,
+                "end_time": end_time,
+            }
+            if challenge_type is not ChallengeType.LABYRINTH:
+                values["start_time"] = start_time
             await cls.filter(uid=uid, season_id=season_id, challenge_type=challenge_type).update(
-                name=name, lang=lang, json_data=raw, start_time=start_time, end_time=end_time
+                **values
             )

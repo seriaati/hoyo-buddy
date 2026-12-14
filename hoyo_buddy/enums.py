@@ -145,6 +145,7 @@ class ChallengeType(StrEnum):
     SHIYU_DEFENSE = "Shiyu defense"
     ASSAULT = "zzz_deadly_assault"
     ANNIHILATION = "zzz_annihilation_simulacrum"
+    LABYRINTH = "zzz_labyrinth"
     HARD_CHALLENGE = "hard_challenge"
     ANOMALY = "anomaly_arbitration"
 

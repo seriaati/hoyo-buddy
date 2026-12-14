@@ -18,6 +18,7 @@ from genshin.models import (
     DeadlyAssaultBuff,
     HardChallenge,
     ImgTheaterData,
+    LabyrinthSummary,
     ShiyuDefense,
     ShiyuDefenseV2,
     SpiralAbyss,
@@ -38,6 +39,7 @@ from hoyo_buddy.constants import (
 )
 from hoyo_buddy.db import ChallengeHistory, HoyoAccount, Settings, draw_locale, get_dyk, get_locale
 from hoyo_buddy.draw import main_funcs as draw_funcs
+from hoyo_buddy.draw.funcs.hoyo.zzz.labyrinth import get_page_count as get_labyrinth_page_count
 from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.enums import ChallengeType, Game
 from hoyo_buddy.exceptions import NoChallengeDataError
@@ -47,13 +49,16 @@ from hoyo_buddy.types import Challenge, ChallengeWithBuff, HardChallengeMode
 from hoyo_buddy.ui import (
     Button,
     ClassicSessionView,
+    LayoutPaginatorView,
+    Page,
+    PaginatorState,
     Select,
     SelectOption,
     SessionState,
     ToggleButton,
 )
 from hoyo_buddy.ui.discord.select import PaginatorSelect
-from hoyo_buddy.utils import blur_uid, get_floor_difficulty
+from hoyo_buddy.utils import blur_uid, ephemeral, get_floor_difficulty
 
 if TYPE_CHECKING:
     import asyncio
@@ -76,6 +81,7 @@ ShowUIDChallenge: TypeAlias = (
     | ShiyuDefenseV2
     | DeadlyAssault
     | AnnihilationSimulacrum
+    | LabyrinthSummary
     | HardChallenge
     | StarRailChallenge
     | StarRailPureFiction
@@ -243,6 +249,7 @@ class ChallengeState(SessionState):
     error_type: ChallengeType | None = None
     """Challenge type of the no data error shown in place of the card."""
     view_buffs_disabled: bool = True
+    view_collection_disabled: bool = True
     show_uid_disabled: bool = False
     dyk: str = ""
 
@@ -329,6 +336,9 @@ class ChallengeView(ui.SessionView[ChallengeState]):
         buff_button.disabled = self.state.view_buffs_disabled
         show_uid_button: ShowUID = self.get_item("challenge_view.show_uid")
         show_uid_button.disabled = self.state.show_uid_disabled
+        if self.account.game is Game.ZZZ:
+            collection_button: ViewCollection = self.get_item("challenge_view.view_collection")
+            collection_button.disabled = self.state.view_collection_disabled
 
         if self.state.has_mode_buttons:
             single_button: HardChallengeModeSingle = self.get_item("hard_challenge_mode_single")
@@ -348,6 +358,9 @@ class ChallengeView(ui.SessionView[ChallengeState]):
         self.state.view_buffs_disabled = buff_button.disabled
         show_uid_button: ShowUID = self.get_item("challenge_view.show_uid")
         self.state.show_uid_disabled = show_uid_button.disabled
+        if self.account.game is Game.ZZZ:
+            collection_button: ViewCollection = self.get_item("challenge_view.view_collection")
+            self.state.view_collection_disabled = collection_button.disabled
         await super().save(i)
 
     @property
@@ -394,9 +407,7 @@ class ChallengeView(ui.SessionView[ChallengeState]):
             # The API has no season ID, the season's start date stands in for it
             start_time = cast("datetime.datetime", challenge.start_time)
             return int(f"{start_time:%Y%m%d}")
-        if isinstance(challenge, HardChallenge):
-            return challenge.season.id
-        if isinstance(challenge, AnomalyRecord):
+        if isinstance(challenge, HardChallenge | AnomalyRecord | LabyrinthSummary):
             return challenge.season.id
 
         index = 1 if previous else 0
@@ -459,6 +470,11 @@ class ChallengeView(ui.SessionView[ChallengeState]):
 
         if self.challenge_type is ChallengeType.ANOMALY:
             await self._fetch_anomaly_arbitration_raw_data(client)
+            return
+
+        if self.challenge_type is ChallengeType.LABYRINTH:
+            raw = await client.get_labyrinth_summary(self.account.uid, raw=True)
+            await self._validate_and_save_challenge_data(raw, previous=False, lang=client.lang)
             return
 
         for previous in (False, True):
@@ -597,6 +613,9 @@ class ChallengeView(ui.SessionView[ChallengeState]):
         elif isinstance(challenge, AnnihilationSimulacrum):
             if not challenge.challenges:
                 raise exc
+        elif isinstance(challenge, LabyrinthSummary):
+            if not challenge.unlocked:
+                raise exc
         elif not challenge.has_data:
             raise exc
 
@@ -609,6 +628,7 @@ class ChallengeView(ui.SessionView[ChallengeState]):
             | ShiyuDefenseV2
             | DeadlyAssault
             | AnnihilationSimulacrum
+            | LabyrinthSummary
             | HardChallenge
             | AnomalyRecord,
         ):
@@ -669,6 +689,8 @@ class ChallengeView(ui.SessionView[ChallengeState]):
             return await draw_funcs.draw_assault_card(draw_input, self.challenge, uid)
         if isinstance(self.challenge, AnnihilationSimulacrum):
             return await draw_funcs.draw_annihilation_card(draw_input, self.challenge, uid)
+        if isinstance(self.challenge, LabyrinthSummary):
+            return await draw_funcs.draw_labyrinth_card(draw_input, self.challenge, uid)
         if isinstance(self.challenge, HardChallenge):
             async with hakushin.HakushinAPI(
                 hakushin.Game.GI, lang=locale_to_hakushin_lang(locale)
@@ -704,7 +726,10 @@ class ChallengeView(ui.SessionView[ChallengeState]):
         if self.state.has_mode_buttons:
             self._rows.append([HardChallengeModeSingle(), HardChallengeModeMulti()])
 
-        self._rows.append([ViewBuffs(), ShowUID(self.account.show_uid)])
+        buttons: list[Button | Select] = [ViewBuffs(), ShowUID(self.account.show_uid)]
+        if self.account.game is Game.ZZZ:
+            buttons.append(ViewCollection())
+        self._rows.append(buttons)
 
     @property
     def card_embed(self) -> DefaultEmbed:
@@ -766,6 +791,12 @@ class ChallengeView(ui.SessionView[ChallengeState]):
         self.item_states[cast("str", buff_button.custom_id)] = (
             buff_button.disabled
         ) = not isinstance(self.challenge, ChallengeWithBuff)
+
+        if self.account.game is Game.ZZZ:
+            collection_button: ViewCollection = self.get_item("challenge_view.view_collection")
+            self.item_states[cast("str", collection_button.custom_id)] = (
+                collection_button.disabled
+            ) = not isinstance(self.challenge, LabyrinthSummary)
 
         show_uid_button: ShowUID = self.get_item("challenge_view.show_uid")
         self.item_states[cast("str", show_uid_button.custom_id)] = show_uid_button.disabled = (
@@ -940,3 +971,103 @@ class HardChallengeModeMulti(Button[ChallengeView]):
         self.view.hard_challenge_mode = "multi"
         await self.set_loading_state(i)
         await self.view.update(self, i)
+
+
+class ViewCollection(Button[ChallengeView]):
+    def __init__(self) -> None:
+        super().__init__(
+            label=LocaleStr(key="maze_data_collection", mi18n_game=Game.ZZZ),
+            style=discord.ButtonStyle.blurple,
+            disabled=True,
+            custom_id="challenge_view.view_collection",
+            row=4,
+        )
+
+    async def callback(self, i: Interaction) -> Any:
+        challenge = self.view.challenge
+        # Switching to another challenge type leaves the button in its previous state
+        if not isinstance(challenge, LabyrinthSummary):
+            self.disabled = True
+            return await i.response.edit_message(view=self.view)
+
+        state = LabyrinthCollectionState(
+            author_id=i.user.id, account_id=self.view.account.id, season_id=self.view.season_id
+        )
+        view = LabyrinthCollectionView(
+            self.view.account, challenge, state, i, author=i.user, locale=self.view.locale
+        )
+        await view.start(i, followup=True, ephemeral=ephemeral(i))
+        return None
+
+
+class LabyrinthCollectionState(PaginatorState):
+    account_id: int
+    season_id: int
+
+
+class LabyrinthCollectionView(LayoutPaginatorView[LabyrinthCollectionState]):
+    kind = "labyrinth_collection"
+    state_model = LabyrinthCollectionState
+
+    def __init__(
+        self,
+        account: HoyoAccount,
+        challenge: LabyrinthSummary,
+        state: LabyrinthCollectionState,
+        i: Interaction,
+        *,
+        author: User | Member,
+        locale: Locale,
+        sid: str | None = None,
+    ) -> None:
+        embed = (
+            DefaultEmbed(locale)
+            .add_acc_info(account)
+            .set_image(url="attachment://labyrinth_collection.webp")
+        )
+        pages = [Page(embed=embed) for _ in range(get_labyrinth_page_count(challenge))]
+        super().__init__(
+            pages, state, sid=sid, set_loading_state=True, author=author, locale=locale
+        )
+
+        self._account = account
+        self._challenge = challenge
+        self._draw_input = DrawInput(
+            dark_mode=False,
+            locale=draw_locale(
+                HOYO_LANG_TO_LOCALE[cast("ChallengeWithLang", challenge).lang], account
+            ),
+            session=i.client.session,
+            filename="labyrinth_collection.webp",
+            executor=i.client.executor,
+            loop=i.client.loop,
+        )
+
+    @classmethod
+    async def restore(
+        cls, sid: str, state: LabyrinthCollectionState, i: Interaction
+    ) -> LabyrinthCollectionView | None:
+        account = await HoyoAccount.get_or_none(id=state.account_id)
+        if account is None:
+            return None
+        history = await ChallengeHistory.get_or_none(
+            uid=account.uid, challenge_type=ChallengeType.LABYRINTH, season_id=state.season_id
+        )
+        if history is None:
+            return None
+        challenge = history.parsed_data
+        if not isinstance(challenge, LabyrinthSummary):
+            return None
+        await HoyoAccount.load_show_uid(account)
+
+        view = cls(account, challenge, state, i, author=i.user, locale=await get_locale(i), sid=sid)
+        # The history may have been updated since with a different number of items
+        view.current_page = min(view.current_page, len(view.pages) - 1)
+        view.render(view.pages[view.current_page])
+        return view
+
+    async def _create_file(self) -> File:
+        uid = self._account.uid if self._account.show_uid else None
+        return await draw_funcs.draw_labyrinth_collection_card(
+            self._draw_input, self._challenge, self.current_page, uid
+        )

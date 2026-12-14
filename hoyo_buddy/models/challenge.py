@@ -6,6 +6,7 @@ __all__ = (
     "DeadlyAssault",
     "HardChallenge",
     "ImgTheaterData",
+    "LabyrinthSummary",
     "ShiyuDefense",
     "ShiyuDefenseV2",
     "SpiralAbyss",
@@ -48,6 +49,10 @@ class AnnihilationSimulacrum(genshin.models.AnnihilationSimulacrum):
 
 
 class HardChallenge(genshin.models.HardChallenge):
+    lang: str
+
+
+class LabyrinthSummary(genshin.models.LabyrinthSummary):
     lang: str
 
 

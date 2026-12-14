@@ -23,6 +23,7 @@ type CommandName = Literal[
     "challenge zzz shiyu",
     "challenge zzz assault",
     "challenge zzz annihilation",
+    "challenge zzz labyrinth",
     "characters genshin",
     "characters hsr",
     "characters zzz",
@@ -135,6 +136,12 @@ COMMANDS: dict[CommandName, CommandConfig] = {
         games=(Game.ZZZ,),
         description=locale_str(
             "Generate Annihilation Simulacrum card", key="challenge_command_annihilation_desc"
+        ),
+    ),
+    "challenge zzz labyrinth": CommandConfig(
+        games=(Game.ZZZ,),
+        description=locale_str(
+            "Generate Enigma of the Labyrinth card", key="challenge_command_labyrinth_desc"
         ),
     ),
     "characters genshin": CommandConfig(

@@ -1130,6 +1130,30 @@ async def draw_assault_card(
     return File(buffer, filename=draw_input.filename)
 
 
+async def draw_labyrinth_card(
+    draw_input: DrawInput, data: genshin.models.LabyrinthSummary, uid: int | None = None
+) -> File:
+    urls = [badge.icon for badge in data.badges.list if badge.unlocked]
+    urls.extend(item.icon for item in data.collectibles.list if item.unlocked)
+    await download_images(urls, draw_input.session)
+
+    card = funcs.zzz.LabyrinthCard(data, draw_input.locale, uid)
+    buffer = await run_draw(draw_input, card.draw)
+    buffer.seek(0)
+    return File(buffer, filename=draw_input.filename)
+
+
+async def draw_labyrinth_collection_card(
+    draw_input: DrawInput, data: genshin.models.LabyrinthSummary, page: int, uid: int | None = None
+) -> File:
+    await download_images([item.icon for item in data.collectibles.list], draw_input.session)
+
+    card = funcs.zzz.LabyrinthCollectionCard(data, draw_input.locale, uid, page=page)
+    buffer = await run_draw(draw_input, card.draw)
+    buffer.seek(0)
+    return File(buffer, filename=draw_input.filename)
+
+
 async def draw_annihilation_card(
     draw_input: DrawInput, data: genshin.models.AnnihilationSimulacrum, uid: int | None = None
 ) -> File:

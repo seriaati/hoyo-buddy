@@ -21,6 +21,7 @@ Challenge: TypeAlias = (
     | genshin.models.ShiyuDefense
     | genshin.models.DeadlyAssault
     | genshin.models.AnnihilationSimulacrum
+    | genshin.models.LabyrinthSummary
     | genshin.models.HardChallenge
     | genshin.models.AnomalyRecord
     | genshin.models.ShiyuDefenseV2
@@ -34,6 +35,7 @@ ChallengeWithLang: TypeAlias = (
     | models.ShiyuDefense
     | models.DeadlyAssault
     | models.AnnihilationSimulacrum
+    | models.LabyrinthSummary
     | models.HardChallenge
     | models.AnomalyRecord
     | models.ShiyuDefenseV2

@@ -287,7 +287,9 @@ class LabyrinthCard(_LabyrinthBase):
             ("maze_million_escape", self.data.million_evacuations),
             (
                 "maze_weekly_target",
-                f"{self.data.weekly_commissions.current}/{self.data.weekly_commissions.total}",
+                "?/?"
+                if self.data.weekly_commissions is None
+                else f"{self.data.weekly_commissions.current}/{self.data.weekly_commissions.total}",
             ),
         )
         for index, (key, value) in enumerate(rows):

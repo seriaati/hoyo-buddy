@@ -177,6 +177,7 @@ class GachaStatsResponse(BaseModel):
     fifty_fifty_wins: int
     fifty_fifty_total: int
     fifty_fifty_win_rate: float
+    win_rate_title: str | None
 
 
 # Geetest

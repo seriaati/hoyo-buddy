@@ -7,7 +7,7 @@ import aiohttp
 import chompjs
 from loguru import logger
 
-from hoyo_buddy.constants import STANDARD_ITEMS_FILENAME
+from hoyo_buddy.constants import BANNER_WIN_RATE_TITLES, STANDARD_ITEMS_FILENAME
 from hoyo_buddy.db.models import GachaHistory, HoyoAccount, JSONFile
 from hoyo_buddy.enums import FiftyFiftyResult, Game
 from hoyo_buddy.models.gacha import GIBanner, HSRBanner, ZZZBanner
@@ -197,10 +197,7 @@ async def calc_five_star_results(
 
 
 async def calculate_gacha_stats(
-    *,
-    account_id: int,
-    game: Game,  # ruff:ignore[unused-function-argument]
-    banner_type: int,
+    *, account_id: int, game: Game, banner_type: int
 ) -> GachaStatsResult:
     account = await HoyoAccount.get(id=account_id)
 
@@ -237,9 +234,12 @@ async def calculate_gacha_stats(
     avg_pulls_per_five_star = total_pulls / total_five_stars if total_five_stars else 0.0
     avg_pulls_per_four_star = total_pulls / total_four_stars if total_four_stars else 0.0
 
-    fifty_fifty_wins, fifty_fifty_total = await calc_50_50_stats(
-        account=account, banner_type=banner_type
-    )
+    if banner_type in BANNER_WIN_RATE_TITLES.get(game, {}):
+        fifty_fifty_wins, fifty_fifty_total = await calc_50_50_stats(
+            account=account, banner_type=banner_type
+        )
+    else:
+        fifty_fifty_wins, fifty_fifty_total = 0, 0
     fifty_fifty_win_rate = fifty_fifty_wins / fifty_fifty_total if fifty_fifty_total else 0.0
 
     return GachaStatsResult(

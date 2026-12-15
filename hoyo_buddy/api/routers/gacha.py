@@ -6,7 +6,11 @@ import hb_data
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import ValidationError
 
-from hoyo_buddy.constants import locale_to_genshin_data_lang, locale_to_hoyo_lang
+from hoyo_buddy.constants import (
+    BANNER_WIN_RATE_TITLES,
+    locale_to_genshin_data_lang,
+    locale_to_hoyo_lang,
+)
 from hoyo_buddy.db.models import GachaHistory, HoyoAccount, JSONFile
 from hoyo_buddy.enums import Game, Locale
 from hoyo_buddy.l10n import BANNER_TYPE_NAMES, translator
@@ -187,4 +191,5 @@ async def get_gacha_stats(
         fifty_fifty_wins=result.fifty_fifty_wins,
         fifty_fifty_total=result.fifty_fifty_total,
         fifty_fifty_win_rate=result.fifty_fifty_win_rate,
+        win_rate_title=BANNER_WIN_RATE_TITLES.get(account.game, {}).get(banner_type),
     )

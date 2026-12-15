@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+import re
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -149,5 +150,10 @@ class GIBanner(BaseModel):
         return [
             item_id
             for item_id, name in item_names.items()
-            if name.replace(" ", "_").lower() in self.five_stars
+            if to_paimon_moe_id(name) in self.five_stars
         ]
+
+
+def to_paimon_moe_id(name: str) -> str:
+    """Convert an item name to its paimon.moe id, e.g. "Wolf's Gravestone" -> "wolfs_gravestone"."""
+    return re.sub(r"[^a-z0-9_-]", "", name.lower().replace(" ", "_"))

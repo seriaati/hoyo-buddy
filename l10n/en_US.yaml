@@ -789,7 +789,7 @@ mimo_auto_buy_desc: "Hoyo Buddy will buy Primogems/Stellar Jades/Polychromes for
 mimo_auto_buy.all: All currency items
 mimo_auto_buy.most_expensive: Only the most expensive item
 mimo_auto_buy_snipe.title: Auto buy sniping
-mimo_auto_buy_snipe.desc: "Primogems, Stellar Jades and Polychromes sell out fast. With auto buy on, Hoyo Buddy watches the shop and buys them the second they restock, instead of waiting for the next auto buy run. HoYoLAB accounts only."
+mimo_auto_buy_snipe.desc: "Hoyo Buddy will watch the shop and buy Primogems/Stellar Jades/Polychromes the second they restock, instead of waiting for your next auto buy run. HoYoLAB accounts only."
 mimo_auto_buy_snipe.sponsor_perk_message: Auto buy sniping is a sponsor perk.
 mimo_cmd_desc: Traveling Mimo event management
 mimo_view_shop_button_label: Shop

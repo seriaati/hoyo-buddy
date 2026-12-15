@@ -789,7 +789,7 @@ mimo_auto_buy_desc: "原石/星瓊/菲林有貨時，Hoyo Buddy 會幫你購買�
 mimo_auto_buy.all: 所有貨幣類獎勵
 mimo_auto_buy.most_expensive: 只買最貴的獎勵
 mimo_auto_buy_snipe.title: 補貨秒搶
-mimo_auto_buy_snipe.desc: "原石、星瓊和菲林很快就會售罄。開啟自動購買後，Hoyo Buddy 會持續關注商店，一補貨就立刻購買，不必等到下一次自動購買。僅適用於 HoYoLAB 帳戶。"
+mimo_auto_buy_snipe.desc: "Hoyo Buddy 會持續關注商店，原石/星瓊/菲林一補貨就立刻購買，不必等到下一次自動購買。僅適用於 HoYoLAB 帳戶。"
 mimo_auto_buy_snipe.sponsor_perk_message: 補貨秒搶是贊助者福利。
 mimo_cmd_desc: 管理旅行 Mimo 活動
 mimo_view_shop_button_label: 商店

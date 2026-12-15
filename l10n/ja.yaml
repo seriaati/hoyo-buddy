@@ -787,7 +787,7 @@ mimo_auto_buy_desc: "原石/星玉/ポリクロームの在庫があるとき、
 mimo_auto_buy.all: すべての通貨アイテム
 mimo_auto_buy.most_expensive: 最も高価なアイテムのみ
 mimo_auto_buy_snipe.title: 再入荷時の即時購入
-mimo_auto_buy_snipe.desc: "原石、星玉、ポリクロームはすぐに売り切れます。自動購入がオンの場合、Hoyo Buddyはショップを監視し、次の自動購入を待たずに再入荷した瞬間に購入します。HoYoLABアカウントのみ利用可能です。"
+mimo_auto_buy_snipe.desc: "Hoyo Buddyがショップを監視し、次の自動購入を待たずに、原石/星玉/ポリクロームが再入荷した瞬間に購入します。HoYoLABアカウントのみ利用可能です。"
 mimo_auto_buy_snipe.sponsor_perk_message: 再入荷時の即時購入はスポンサー特典です。
 mimo_cmd_desc: 旅するミモイベント管理
 mimo_view_shop_button_label: ショップ

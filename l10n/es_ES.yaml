@@ -789,7 +789,7 @@ mimo_auto_buy_desc: "Hoyo Buddy comprará protogemas/jades estelares/películas 
 mimo_auto_buy.all: Todas las monedas
 mimo_auto_buy.most_expensive: Solo el ítem más caro
 mimo_auto_buy_snipe.title: Compra instantánea al reponerse
-mimo_auto_buy_snipe.desc: "Las Protogemas, los Jades Estelares y la Película se agotan rápido. Con la compra automática activada, Hoyo Buddy vigila la tienda y los compra en cuanto se reponen, en lugar de esperar a la siguiente compra automática. Solo para cuentas de HoYoLAB."
+mimo_auto_buy_snipe.desc: "Hoyo Buddy vigilará la tienda y comprará Protogemas/Jades Estelares/Película en cuanto se repongan, en lugar de esperar a tu próxima compra automática. Solo para cuentas de HoYoLAB."
 mimo_auto_buy_snipe.sponsor_perk_message: La compra instantánea al reponerse es una ventaja de patrocinador.
 mimo_cmd_desc: Gestión de eventos de Mimo Viajero
 mimo_view_shop_button_label: Tienda

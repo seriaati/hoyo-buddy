@@ -787,7 +787,7 @@ mimo_auto_buy_desc: "O Hoyo Buddy comprará gemas essenciais/jades estelares/pol
 mimo_auto_buy.all: Todas as moedas
 mimo_auto_buy.most_expensive: Só o item mais caro
 mimo_auto_buy_snipe.title: Compra instantânea na reposição
-mimo_auto_buy_snipe.desc: "Gemas Essenciais, Jades Estelares e Policromos esgotam rápido. Com a compra automática ativada, o Hoyo Buddy fica de olho na loja e compra assim que forem reabastecidos, em vez de esperar a próxima compra automática. Apenas para contas HoYoLAB."
+mimo_auto_buy_snipe.desc: "O Hoyo Buddy vai ficar de olho na loja e comprar Gemas Essenciais/Jades Estelares/Policromos assim que forem reabastecidos, em vez de esperar sua próxima compra automática. Apenas para contas HoYoLAB."
 mimo_auto_buy_snipe.sponsor_perk_message: A compra instantânea na reposição é um benefício de patrocinador.
 mimo_cmd_desc: Gerenciamento do evento Mimo Viajante
 mimo_view_shop_button_label: Loja

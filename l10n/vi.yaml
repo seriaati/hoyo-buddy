@@ -789,7 +789,7 @@ mimo_auto_buy_desc: "Hoyo Buddy sẽ mua Nguyên Thạch/Ngọc Ánh Sao/Film M�
 mimo_auto_buy.all: Tất cả vật phẩm tiền tệ
 mimo_auto_buy.most_expensive: Chỉ vật phẩm đắt nhất
 mimo_auto_buy_snipe.title: Săn hàng ngay khi mở bán lại
-mimo_auto_buy_snipe.desc: "Nguyên Thạch, Ngọc Ánh Sao và Film Màu bán hết rất nhanh. Khi bật tự động mua, Hoyo Buddy sẽ theo dõi cửa hàng và mua ngay khi chúng được mở bán lại, thay vì chờ lượt tự động mua tiếp theo. Chỉ dành cho tài khoản HoYoLAB."
+mimo_auto_buy_snipe.desc: "Hoyo Buddy sẽ theo dõi cửa hàng và mua Nguyên Thạch/Ngọc Ánh Sao/Film Màu ngay khi chúng được mở bán lại, thay vì chờ lượt tự động mua tiếp theo của bạn. Chỉ dành cho tài khoản HoYoLAB."
 mimo_auto_buy_snipe.sponsor_perk_message: Săn hàng ngay khi mở bán lại là đặc quyền nhà tài trợ.
 mimo_cmd_desc: Quản lý sự kiện Mimo Du Lịch
 mimo_view_shop_button_label: Cửa hàng

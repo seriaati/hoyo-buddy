@@ -789,7 +789,7 @@ mimo_auto_buy_desc: "Hoyo Buddy koopt Primogems/Sterrenjades/Polychromen voor je
 mimo_auto_buy.all: Alle valuta-items
 mimo_auto_buy.most_expensive: Alleen het duurste item
 mimo_auto_buy_snipe.title: Direct kopen bij aanvulling
-mimo_auto_buy_snipe.desc: "Primogems, Sterrenjades en Polychromen zijn snel uitverkocht. Als automatisch kopen aan staat, houdt Hoyo Buddy de winkel in de gaten en koopt ze zodra ze worden aangevuld, in plaats van te wachten op de volgende automatische aankoop. Alleen voor HoYoLAB-accounts."
+mimo_auto_buy_snipe.desc: "Hoyo Buddy houdt de winkel in de gaten en koopt Primogems/Sterrenjades/Polychromen zodra ze worden aangevuld, in plaats van te wachten op je volgende automatische aankoop. Alleen voor HoYoLAB-accounts."
 mimo_auto_buy_snipe.sponsor_perk_message: Direct kopen bij aanvulling is een sponsorvoordeel.
 mimo_cmd_desc: Traveling Mimo-evenementenbeheer
 mimo_view_shop_button_label: Winkel

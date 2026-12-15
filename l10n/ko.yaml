@@ -789,7 +789,7 @@ mimo_auto_buy_desc: "원석, 성옥, 폴리크롬이 재고가 있을 때 호요
 mimo_auto_buy.all: 모든 재화 아이템
 mimo_auto_buy.most_expensive: 가장 비싼 아이템만
 mimo_auto_buy_snipe.title: 재입고 즉시 구매
-mimo_auto_buy_snipe.desc: "원석, 성옥, 폴리크롬은 금방 품절됩니다. 자동 구매가 켜져 있으면 호요 버디가 상점을 지켜보다가, 다음 자동 구매를 기다리지 않고 재입고되는 즉시 구매합니다. HoYoLAB 계정에서만 사용할 수 있습니다."
+mimo_auto_buy_snipe.desc: "호요 버디가 상점을 지켜보다가, 다음 자동 구매를 기다리지 않고 원석/성옥/폴리크롬이 재입고되는 즉시 구매합니다. HoYoLAB 계정에서만 사용할 수 있습니다."
 mimo_auto_buy_snipe.sponsor_perk_message: 재입고 즉시 구매는 후원자 혜택입니다.
 mimo_cmd_desc: Mimo의 여행 이벤트 관리
 mimo_view_shop_button_label: 상점

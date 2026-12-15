@@ -878,7 +878,7 @@ account_settings_desc: "이 설정은 각 게임 계정마다 개별적으로 �
 public_account_desc: "계정을 공개로 설정\n활성화하면 다른 사람들이 </profile>에서 계정 데이터를 볼 수 있습니다."
 daily_checkin_desc: "자동 일일 출석\n웹 출석 이벤트 보상을 자동으로 획득합니다"
 redeem_code_desc: "자동 리딤 코드 교환\n특별방송 리딤코드 및 기타 리딤코드를 자동으로 사용합니다. 이메일과 비밀번호로 로그인하지 않은 경우 버튼이 비활성화됩니다. 자세한 내용은 [FAQ](:docs/FAQ:)를 참고해 주세요."
-auto_gacha_import_desc: "자동 가챠 기록 가져오기\n6시간마다 새 가챠 기록을 자동으로 가져옵니다. 후원자 전용 기능(</sponsor> 참고)이며, 원신 및 젠레스 존 제로 HoYoLAB 계정에서만 사용할 수 있습니다. 원신 계정은 이메일과 비밀번호로 로그인해야 합니다."
+auto_gacha_import_desc: "자동 가챠 기록 가져오기\n6시간마다 새 가챠 기록을 자동으로 가져옵니다. 원신 및 젠레스 존 제로 HoYoLAB 계정에서만 사용할 수 있습니다. 원신 계정은 이메일과 비밀번호로 로그인해야 합니다."
 accompany_settings_title: "캐릭터 동행"
 accompany_settings_desc: "매일 HoYoLAB 캐릭터와 자동으로 동행하여 동행 포인트를 얻고 배경화면, 스티커 등의 보상을 잠금 해제하세요. HoYoLAB 계정에서만 사용할 수 있습니다."
 accompany_button_label: 자동 캐릭터 동행

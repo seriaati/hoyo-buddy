@@ -878,7 +878,7 @@ account_settings_desc: "此设置是一个游戏账号对应一个设置。"
 public_account_desc: "设置账户为公开\n如果启用,其他人可以在某些命令中看到你账户的数据，比如</profile>。"
 daily_checkin_desc: "自动每日签到\n自动在网页签到活动中领取奖励。"
 redeem_code_desc: "自动兑换码\n自动兑换直播兑换码和其他兑换码。如果你未使用邮箱和密码登录，此选项将不可用。请参阅[常见问题](:docs/FAQ:)了解原因。"
-auto_gacha_import_desc: "自动导入抽卡记录\n每 6 小时自动导入新的抽卡记录。仅限赞助者使用（详见 </sponsor>），且仅适用于原神和绝区零的 HoYoLAB 账号。原神账号需使用邮箱和密码登录。"
+auto_gacha_import_desc: "自动导入抽卡记录\n每 6 小时自动导入新的抽卡记录。仅适用于原神和绝区零的 HoYoLAB 账号。原神账号需使用邮箱和密码登录。"
 accompany_settings_title: "角色陪伴"
 accompany_settings_desc: "每天自动陪伴一位 HoYoLAB 角色，赚取陪伴值并解锁壁纸、表情贴纸等奖励。仅适用于 HoYoLAB 账号。"
 accompany_button_label: 自动角色陪伴

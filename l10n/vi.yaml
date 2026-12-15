@@ -878,7 +878,7 @@ account_settings_desc: "Cài đặt ở đây là duy nhất cho mỗi tài kho�
 public_account_desc: "Đặt tài khoản công khai\nNếu bật, người khác có thể xem dữ liệu tài khoản của bạn trong một số lệnh, như </profile>."
 daily_checkin_desc: "Tự động điểm danh hàng ngày\nTự động nhận phần thưởng trong sự kiện điểm danh web."
 redeem_code_desc: "Tự động đổi mã\nTự động đổi mã livestream và các mã quà khác. Nút bị vô hiệu hóa nếu bạn chưa đăng nhập bằng email và mật khẩu, xem [FAQ](:docs/FAQ:) để biết tại sao."
-auto_gacha_import_desc: "Tự động nhập nhật ký gacha\nTự động nhập nhật ký gacha mới mỗi 6 giờ. Chỉ dành cho nhà tài trợ (xem </sponsor>), chỉ khả dụng cho tài khoản HoYoLAB Genshin Impact và Zenless Zone Zero. Tài khoản Genshin Impact cần được đăng nhập bằng email và mật khẩu."
+auto_gacha_import_desc: "Tự động nhập nhật ký gacha\nTự động nhập nhật ký gacha mới mỗi 6 giờ. Chỉ khả dụng cho tài khoản HoYoLAB Genshin Impact và Zenless Zone Zero. Tài khoản Genshin Impact cần được đăng nhập bằng email và mật khẩu."
 accompany_settings_title: "Ghé thăm nhân vật"
 accompany_settings_desc: "Tự động ghé thăm một nhân vật HoYoLAB hằng ngày để nhận điểm ghé thăm và mở khóa các phần thưởng như hình nền và nhán dẵn. Chỉ dành cho tài khoản HoYoLAB."
 accompany_button_label: Tự động ghé thăm nhân vật

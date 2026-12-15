@@ -878,7 +878,7 @@ account_settings_desc: "Instellingen hier zijn uniek voor elk gameaccount."
 public_account_desc: "Account instellen als openbaar\nIndien ingeschakeld, kunnen andere mensen de gegevens van je account zien in sommige commando's, zoals </profile>."
 daily_checkin_desc: "Automatische dagelijkse inchecken\nClaimt automatisch beloningen bij het web-incheckenevenement."
 redeem_code_desc: "Automatisch inwisselen van codes\nWisselt automatisch livestream-codes en andere cadeaucodes in. Knop is uitgeschakeld als je niet bent ingelogd met e-mail en wachtwoord, zie [FAQ](:docs/FAQ:) voor meer informatie."
-auto_gacha_import_desc: "Automatische gacha-log-import\nImporteert elke 6 uur automatisch nieuwe gacha-logs. Alleen voor sponsors (zie </sponsor>), alleen beschikbaar voor HoYoLAB-accounts van Genshin Impact en Zenless Zone Zero. Genshin Impact-accounts moeten ingelogd zijn met e-mail en wachtwoord."
+auto_gacha_import_desc: "Automatische gacha-log-import\nImporteert elke 6 uur automatisch nieuwe gacha-logs. Alleen beschikbaar voor HoYoLAB-accounts van Genshin Impact en Zenless Zone Zero. Genshin Impact-accounts moeten ingelogd zijn met e-mail en wachtwoord."
 accompany_settings_title: "Karakter vergezellen"
 accompany_settings_desc: "Vergezel elke dag automatisch een HoYoLAB-karakter om vergezelpunten te verdienen en beloningen zoals achtergronden en stickers te ontgrendelen. Alleen beschikbaar voor HoYoLAB-accounts."
 accompany_button_label: Automatisch karakter vergezellen

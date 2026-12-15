@@ -878,7 +878,7 @@ account_settings_desc: "Las configuraciones hehcas son únicas para cada cuenta 
 public_account_desc: "Establecer cuenta como pública\nSi está habilitado, otras personas pueden ver los datos de tu cuenta en algunos comandos, como </profile>."
 daily_checkin_desc: "Inicio de sesión diario automático\nReclama automáticamente recompensas en el evento de inicio de sesión web."
 redeem_code_desc: "Canje automático de códigos\nCanjea automáticamente códigos de transmisión en vivo y otros códigos de regalo. El botón está deshabilitado si no has iniciado sesión con correo electrónico y contraseña, consulta las [FAQ](:docs/FAQ:) para saber por qué."
-auto_gacha_import_desc: "Importación automática de registros del gacha\nImporta automáticamente los nuevos registros del gacha cada 6 horas. Exclusivo para patrocinadores (consulta </sponsor>), solo disponible para cuentas de HoYoLAB de Genshin Impact y Zenless Zone Zero. Las cuentas de Genshin Impact deben haber iniciado sesión con correo y contraseña."
+auto_gacha_import_desc: "Importación automática de registros del gacha\nImporta automáticamente los nuevos registros del gacha cada 6 horas. Solo disponible para cuentas de HoYoLAB de Genshin Impact y Zenless Zone Zero. Las cuentas de Genshin Impact deben haber iniciado sesión con correo y contraseña."
 accompany_settings_title: "Acompañamiento de personajes"
 accompany_settings_desc: "Acompaña automáticamente a un personaje de HoYoLAB cada día para ganar puntos de acompañamiento y desbloquear recompensas como fondos de pantalla y stickers. Solo disponible para cuentas de HoYoLAB."
 accompany_button_label: Acompañamiento automático de personajes

@@ -7,10 +7,10 @@ from typing import TYPE_CHECKING, Any
 
 import discord.utils as dutils
 import yatta
-from aiohttp_client_cache.backends.redis import RedisBackend
 from seria.utils import create_bullet_list
 from yatta import Language
 
+from hoyo_buddy.cache import ExpiringRedisBackend
 from hoyo_buddy.config import CONFIG
 from hoyo_buddy.constants import LOCALE_TO_YATTA_LANG, TRAILBLAZER_IDS, YATTA_PATH_TO_HSR_PATH
 from hoyo_buddy.embeds import DefaultEmbed
@@ -52,7 +52,9 @@ class YattaAPIClient(yatta.YattaAPI):
         super().__init__(
             lang=LOCALE_TO_YATTA_LANG.get(locale, Language.EN),
             session=session,
-            cache_backend=RedisBackend(address=CONFIG.redis_url, expire_after=CACHE_EXPIRE)
+            cache_backend=ExpiringRedisBackend(
+                cache_name="yatta", address=CONFIG.redis_url, expire_after=CACHE_EXPIRE
+            )
             if CONFIG.redis_url
             else None,
         )

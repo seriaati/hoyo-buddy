@@ -1,12 +1,15 @@
+from __future__ import annotations
+
 import io
 import os
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import orjson
 import redis
 import sentry_sdk
 from aiocache.serializers import BaseSerializer
+from aiohttp_client_cache.backends.redis import RedisBackend, RedisCache
 from loguru import logger
 from PIL import Image
 from redis.backoff import ExponentialBackoff
@@ -14,6 +17,9 @@ from redis.exceptions import RedisError
 from redis.retry import Retry
 
 from hoyo_buddy.config import CONFIG
+
+if TYPE_CHECKING:
+    from aiohttp_client_cache.backends.base import ResponseOrKey
 
 IMAGE_CACHE_TTL = 3600
 IMAGE_CACHE_KEY_PREFIX = "img:"
@@ -29,6 +35,41 @@ class OrjsonSerializer(BaseSerializer):
         if value is None:
             return None
         return orjson.loads(value.encode())
+
+
+class ExpiringRedisCache(RedisCache):
+    # aiohttp-client-cache stores every response as a field of one hash and drops an expired one
+    # only when the same URL is read again, so URLs fetched once stayed in Redis forever.
+    # Per-field TTLs let Redis drop them itself; HEXPIRE needs Redis 7.4+.
+    def __init__(self, *args: Any, ttl: int, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._ttl = ttl
+
+    async def write(self, key: str, item: ResponseOrKey) -> None:
+        await super().write(key, item)
+        connection = await self.get_connection()
+        await connection.hexpire(self.hash_key, self._ttl, key)
+
+
+class ExpiringRedisBackend(RedisBackend):
+    def __init__(self, cache_name: str, address: str, expire_after: int, **kwargs: Any) -> None:
+        super().__init__(cache_name, address, expire_after=expire_after, **kwargs)
+        self.responses = ExpiringRedisCache(
+            cache_name,
+            "responses",
+            address=address,
+            ttl=expire_after,
+            expire_after=expire_after,
+            **kwargs,
+        )
+        self.redirects = ExpiringRedisCache(
+            cache_name,
+            "redirects",
+            address=address,
+            ttl=expire_after,
+            expire_after=expire_after,
+            **kwargs,
+        )
 
 
 class RedisImageCache:

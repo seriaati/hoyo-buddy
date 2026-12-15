@@ -6,11 +6,11 @@ from typing import TYPE_CHECKING
 
 import aiohttp
 import asyncpg
-from aiohttp_client_cache.backends.redis import RedisBackend
 from aiohttp_client_cache.backends.sqlite import SQLiteBackend
 from aiohttp_client_cache.session import CachedSession
 
 from hoyo_buddy.bot.bot import HoyoBuddy
+from hoyo_buddy.cache import ExpiringRedisBackend
 from hoyo_buddy.config import CONFIG
 from hoyo_buddy.constants import POOL_MAX_WORKERS
 from hoyo_buddy.db.pgsql import Database
@@ -31,7 +31,7 @@ async def create_bot(*, gateway: bool) -> AsyncGenerator[HoyoBuddy]:
         executor = concurrent.futures.ProcessPoolExecutor(max_workers=POOL_MAX_WORKERS)
 
     if CONFIG.redis_url is not None:
-        backend = RedisBackend(
+        backend = ExpiringRedisBackend(
             address=CONFIG.redis_url, cache_name="hoyo_buddy", expire_after=CACHE_EXPIRE
         )
     else:

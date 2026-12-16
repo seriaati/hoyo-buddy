@@ -479,5 +479,10 @@ class RemindersButton(Button[NotesView]):
 
     async def callback(self, i: Interaction) -> None:
         await i.response.defer(ephemeral=True, thinking=True)
-        view = RemindersView(author=i.user, locale=self.view.locale, account=self.view.account)
+        view = RemindersView(
+            author=i.user,
+            locale=self.view.locale,
+            account=self.view.account,
+            show_command_hint=True,
+        )
         await view.update(i)

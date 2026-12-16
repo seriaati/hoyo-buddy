@@ -82,7 +82,8 @@ class AccountSelect(ui.Select["RemindersView"]):
 class RemindersState(ui.SessionState):
     category: ReminderCategory = ReminderCategory.NOTES
     account_id: int | None = None
-    locked: bool = False
+    show_command_hint: bool = False
+    """Whether the menu was opened from another command, so it points to /reminders."""
 
 
 class RemindersView(ui.SessionView[RemindersState]):
@@ -95,6 +96,7 @@ class RemindersView(ui.SessionView[RemindersState]):
         author: discord.User | discord.Member,
         locale: Locale,
         account: HoyoAccount | None = None,
+        show_command_hint: bool = False,
         sid: str | None = None,
         state: RemindersState | None = None,
     ) -> None:
@@ -103,13 +105,13 @@ class RemindersView(ui.SessionView[RemindersState]):
         Args:
             author: The user who invoked the view.
             locale: The locale to render in.
-            account: If given, only the real-time notes reminders of this account are shown,
-                without the account and category selectors.
+            account: The account to select first, if it's one of the user's.
+            show_command_hint: Whether to point to /reminders, when opened from another command.
             sid: The session ID, when restoring.
             state: The session state, when restoring.
         """
         if state is None:
-            state = RemindersState(author_id=author.id, locked=account is not None)
+            state = RemindersState(author_id=author.id, show_command_hint=show_command_hint)
         super().__init__(state, sid=sid, author=author, locale=locale)
 
         self.accounts: list[HoyoAccount] = []
@@ -125,18 +127,11 @@ class RemindersView(ui.SessionView[RemindersState]):
     def category(self, value: ReminderCategory) -> None:
         self.state.category = value
 
-    @property
-    def locked(self) -> bool:
-        return self.state.locked
-
     @classmethod
     async def restore(cls, sid: str, state: RemindersState, i: Interaction) -> RemindersView | None:
         account = (
             None if state.account_id is None else await HoyoAccount.get_or_none(id=state.account_id)
         )
-        if state.locked and account is None:
-            return None
-
         view = cls(author=i.user, locale=await get_locale(i), account=account, sid=sid, state=state)
         try:
             await view._render(i)
@@ -181,23 +176,23 @@ class RemindersView(ui.SessionView[RemindersState]):
         self.message = await i.edit_original_response(view=self)
 
     async def _render(self, i: Interaction) -> None:
-        if not self.locked:
-            await self._set_accounts(i.user.id)
+        await self._set_accounts(i.user.id)
         self.state.account_id = self.account.id
 
         container = await self._get_container(i)
-
-        if not self.locked:
-            container.add_item(
-                discord.ui.Separator(visible=True, spacing=discord.SeparatorSpacing.large)
-            )
-            container.add_item(
-                ui.ActionRow(AccountSelect(current=self.account, accounts=self.accounts))
-            )
-            container.add_item(
-                discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small)
-            )
-            container.add_item(ui.ActionRow(CategorySelect(self.category)))
+        container.add_item(
+            discord.ui.Separator(visible=True, spacing=discord.SeparatorSpacing.large)
+        )
+        container.add_item(
+            ui.ActionRow(AccountSelect(current=self.account, accounts=self.accounts))
+        )
+        container.add_item(
+            discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small)
+        )
+        container.add_item(ui.ActionRow(CategorySelect(self.category)))
+        if self.state.show_command_hint:
+            hint = LocaleStr(key="menu_command_hint", command="</reminders>")
+            container.add_item(ui.TextDisplay(LocaleStr(custom_str="-# {hint}", hint=hint)))
 
         self.clear_items()
         self.add_item(container)

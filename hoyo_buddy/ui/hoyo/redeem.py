@@ -11,6 +11,9 @@ from hoyo_buddy.emojis import GIFT_OUTLINE, LOADING, REDEEM_GIFT
 from hoyo_buddy.enums import Game as GameEnum
 from hoyo_buddy.l10n import LocaleStr
 from hoyo_buddy.ui import Button, ClassicSessionView, Label, Modal, SessionState, TextInput
+from hoyo_buddy.ui.settings.account import can_auto_redeem
+from hoyo_buddy.ui.settings.button import SettingsButton
+from hoyo_buddy.ui.settings.view import SettingsCategory
 
 if TYPE_CHECKING:
     import aiohttp
@@ -123,6 +126,12 @@ class RedeemUI(ClassicSessionView[RedeemState]):
         self.add_item(RedeemCodesButton())
         if self.account.game is not GameEnum.TOT:
             self.add_item(RedeemAllAvailableCodesButton())
+        if can_auto_redeem(self.account):
+            self.add_item(
+                SettingsButton(
+                    category=SettingsCategory.ACCOUNT_SETTINGS, account_id=self.account.id
+                )
+            )
 
     async def redeem_codes(self, i: Interaction, *, codes: list[str], button: Button) -> None:
         await button.set_loading_state(i, embed=self.cooldown_embed)

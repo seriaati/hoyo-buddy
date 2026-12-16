@@ -137,7 +137,11 @@ class MimoAutoBuySnipeToggleButton(ui.EmojiToggleButton["SettingsView"]):
         raise SponsorPerkError(message=LocaleStr(key="mimo_auto_buy_snipe.sponsor_perk_message"))
 
 
-def _can_auto_import_gacha(account: HoyoAccount) -> bool:
+def can_auto_redeem(account: HoyoAccount) -> bool:
+    return account.game in AUTO_REDEEM_SUPPORT_GAMES and account.can_use_cookie_token
+
+
+def can_auto_import_gacha(account: HoyoAccount) -> bool:
     return (
         account.game in AUTO_GACHA_IMPORT_SUPPORT_GAMES
         and account.platform is Platform.HOYOLAB
@@ -203,8 +207,7 @@ class AccountSettingsContainer(ui.DefaultContainer["SettingsView"]):
                 accessory=AccountToggleButton(
                     attr="auto_redeem",
                     current=account.auto_redeem,
-                    disabled=account.game not in AUTO_REDEEM_SUPPORT_GAMES
-                    or not account.can_use_cookie_token,
+                    disabled=not can_auto_redeem(account),
                 ),
             ),
             discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small),
@@ -219,7 +222,7 @@ class AccountSettingsContainer(ui.DefaultContainer["SettingsView"]):
                 ),
                 accessory=AutoGachaImportToggleButton(
                     current=account.auto_gacha_import,
-                    disabled=not _can_auto_import_gacha(account),
+                    disabled=not can_auto_import_gacha(account),
                     is_supporter=is_supporter,
                 ),
             ),

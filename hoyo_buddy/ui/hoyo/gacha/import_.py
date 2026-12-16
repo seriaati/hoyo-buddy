@@ -30,6 +30,9 @@ from hoyo_buddy.ui import (
     TextInput,
     URLButtonView,
 )
+from hoyo_buddy.ui.settings.account import can_auto_import_gacha
+from hoyo_buddy.ui.settings.button import SettingsButton
+from hoyo_buddy.ui.settings.view import SettingsCategory
 
 if TYPE_CHECKING:
     from hoyo_buddy.enums import Locale
@@ -87,6 +90,12 @@ class GachaImportView(ClassicSessionView[GachaImportState]):
         ):
             items.insert(0, HoyolabImport(self.account))
         self.add_items(items)
+        if can_auto_import_gacha(self.account):
+            self.add_item(
+                SettingsButton(
+                    category=SettingsCategory.ACCOUNT_SETTINGS, account_id=self.account.id
+                )
+            )
 
     @property
     def embed(self) -> DefaultEmbed:

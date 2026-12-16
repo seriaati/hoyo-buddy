@@ -10,6 +10,7 @@ from loguru import logger
 from hoyo_buddy.constants import HB_GAME_TO_GPY_GAME, MIMO_SUPPORT_GAMES
 from hoyo_buddy.db.models import DiscordEmbed, HoyoAccount, JSONFile
 from hoyo_buddy.enums import Locale
+from hoyo_buddy.exceptions import HoyoBuddyError
 from hoyo_buddy.hoyo.auto_tasks.auto_mimo import AutoMimoMixin, is_mimo_item_obtainable
 from hoyo_buddy.l10n import LocaleStr
 from hoyo_buddy.utils import capture_exception, get_now
@@ -90,7 +91,15 @@ class MimoRestockSnipe(AutoMimoMixin):
         if not accounts:
             return
 
-        restock_at = await cls._get_restock_time(accounts[0])
+        restock_at = None
+        for account in accounts:
+            try:
+                restock_at = await cls._get_restock_time(account)
+            except HoyoBuddyError:
+                # The account hasn't started this game's Mimo event, so HoYoLAB rejects it
+                continue
+            break
+
         if restock_at is None or cls._scheduled.get(game) == restock_at:
             return
 

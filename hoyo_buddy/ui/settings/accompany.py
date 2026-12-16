@@ -50,6 +50,7 @@ class AccompanyCharacterSelect(ui.PaginatorSelect["SettingsView"]):
         )
         self.page_index = page_index
         self.options = self.process_options()
+        self.max_values = max(1, min(self._effective_max_values(), len(self.options)))
 
     async def callback(self, i: Interaction) -> None:
         if "next_page" in self.values:

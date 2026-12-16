@@ -7,6 +7,7 @@ import pickle
 from typing import TYPE_CHECKING, Any, cast
 
 import genshin
+import pydantic
 from loguru import logger
 from tortoise import fields
 from tortoise.exceptions import IntegrityError
@@ -35,6 +36,25 @@ CHALLENGE_MODELS: dict[ChallengeType, type[Challenge]] = {
     ChallengeType.HARD_CHALLENGE: genshin.models.HardChallenge,
     ChallengeType.ANOMALY: genshin.models.AnomalyRecord,
 }
+
+
+def _fill_missing_defaults(obj: object) -> None:
+    """Set defaults for fields added to the models after the data was pickled."""
+    if isinstance(obj, pydantic.BaseModel):
+        values = vars(obj)
+        for name, field in type(obj).model_fields.items():
+            if name not in values and not field.is_required():
+                values[name] = field.get_default(call_default_factory=True)
+        children = list(values.values())
+    elif isinstance(obj, list | tuple | set | frozenset):
+        children = list(obj)
+    elif isinstance(obj, dict):
+        children = list(obj.values())
+    else:
+        return
+
+    for child in children:
+        _fill_missing_defaults(child)
 
 
 class ChallengeHistory(BaseModel):
@@ -67,10 +87,7 @@ class ChallengeHistory(BaseModel):
                 msg = "Both json_data and data are None in ChallengeHistory"
                 raise ValueError(msg)
             challenge = pickle.loads(self.data)
-            # Fields added to the model after the data was pickled are missing
-            for name, field in type(challenge).model_fields.items():
-                if name not in challenge.__dict__ and not field.is_required():
-                    challenge.__dict__[name] = field.get_default(call_default_factory=True)
+            _fill_missing_defaults(challenge)
         else:
             challenge = self.load_data(self.json_data, challenge_type=self.challenge_type)
 

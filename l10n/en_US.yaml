@@ -942,7 +942,7 @@ card_settings_character_param: Character to modify the card settings for
 disabled_label: Disabled
 none: None
 fake_settings_button_label: Settings
-menu_command_hint: You can also open this menu with {command}
+menu_command_hint: "You can also open this menu with {command}"
 captcha_not_showing_up: "CAPTCHA not showing up?"
 open_captcha_button_label: Click to start verification
 captcha_verifying: Verifying...

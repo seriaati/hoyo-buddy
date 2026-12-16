@@ -107,7 +107,11 @@ class _SessionMixin[S: SessionState](ViewMixin):
 
     async def handle(self, action: str, i: Interaction, values: list[str]) -> None:  # ruff:ignore[unused-method-argument]
         """Run the callback of the item whose custom ID is `action`."""
-        item = self.get_item(action)
+        item = self._find_item(action)
+        if item is None:
+            # Clicked in an older message of the session, showing items the view has since left
+            await _send_expired(i)
+            return
         if isinstance(item, discord.ui.Select):
             item._refresh_state(i, cast("Any", i.data))
         try:

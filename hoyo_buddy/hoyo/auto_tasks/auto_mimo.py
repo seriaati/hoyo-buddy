@@ -236,12 +236,21 @@ class AutoMimoMixin(AutoTaskMixin):
                 except ValueError:
                     return None
 
-            bought = await client.buy_mimo_valuables(
-                game_id=game_id,
-                version_id=version_id,
-                scope=account.mimo_buy_scope,
-                keep_points=account.mimo_minimum_point,
-            )
+            try:
+                bought = await client.buy_mimo_valuables(
+                    game_id=game_id,
+                    version_id=version_id,
+                    scope=account.mimo_buy_scope,
+                    keep_points=account.mimo_minimum_point,
+                )
+            except ValueError:
+                # Fetching the point count raises this too when the event ended after its game
+                # data was cached; anything else (e.g. pydantic.ValidationError) is re-raised
+                try:
+                    await cls._get_mimo_game_data(client, account.game)
+                except ValueError:
+                    return None
+                raise
 
             if not bought:
                 return None

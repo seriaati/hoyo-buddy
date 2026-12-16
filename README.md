@@ -10,15 +10,14 @@
 ![Lines of code](https://tokei.queeniemella.cc/b1/github/seriaati/hoyo-buddy?style=flat&category=code&type=Python)
 ![Commit activity](https://img.shields.io/github/commit-activity/w/seriaati/hoyo-buddy/main)
 ![GitHub](https://img.shields.io/github/license/seriaati/hoyo-buddy)
-[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
-Hoyo Buddy is a feature rich, easy to use, and beautifully designed Discord bot made for Hoyoverse gamers. It is developed under the [user app](https://support.discord.com/hc/en-us/articles/21334461140375-Using-Apps-on-Discord) standard, so you can use it without inviting it into any Discord servers, and can use it anywhere you want.  
+Hoyo Buddy is a Discord bot made for Hoyoverse gamers, trusted by 42k users and 18k servers worldwide.
   
-- [Try it Out](https://hb.seria.moe/install)
-- [Official Website](https://hb.seria.moe/)
-- [Is Hoyo Buddy Safe?](https://docs.hb.seria.moe/docs/Account-Security)
+- [Install/Invite](https://hb.seria.moe/install)
+- [Official website](https://hb.seria.moe/)
+- [Is Hoyo Buddy safe?](https://docs.hb.seria.moe/docs/Account-Security)
 - [Why Hoyo Buddy?](https://docs.hb.seria.moe/docs/Why-Hoyo-Buddy)
-- [Discord Server](https://link.seria.moe/hb-dc)
+- [Discord server](https://link.seria.moe/hb-dc)
 - [Documentation](https://docs.hb.seria.moe/)
 
 ## Quick Introduction
@@ -54,8 +53,8 @@ Other projects made by me that are used in Hoyo Buddy
 - [enka-card-api](https://github.com/seriaati/enka-card-api): API to generate 3rd party template cards.
 - [genshin.py](https://github.com/thesadru/genshin.py) (contributor): API wrapper for HoYoLAB and Miyoushe.
 - [hoyo-codes](https://github.com/seriaati/hoyo-codes): API to get gift codes for all Hoyoverse games, used in the automatic code redemption feature.
-- [gpy-proxy](https://github.com/seriaati/gpy-proxy): FastAPI app, used as proxy for some API requests to avoid being rate limited.
 - [hoyo-buddy-assets](https://github.com/seriaati/hoyo-buddy-assets) (private): Hoyo Buddy assets, used in image generation features.
+- [hb-app](https://github.com/seriaati/hb-app): Hoyo Buddy's frontend for account login and gacha-log viewing.
 
 ## Acknowledgements
 

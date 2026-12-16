@@ -22,7 +22,7 @@ from ..commands.geetest import GeetestCommand
 from ..commands.stats import StatsCommand
 from ..constants import HB_GAME_TO_GPY_GAME, get_describe_kwargs, get_rename_kwargs
 from ..enums import Game, GeetestType
-from ..exceptions import CantRedeemCodeError, InvalidQueryError, NoAccountFoundError
+from ..exceptions import CantRedeemCodeError, InvalidQueryError
 from ..hoyo.transformers import HoyoAccountTransformer
 from ..types import Interaction, User
 from ..ui.hoyo.checkin import CheckInUI
@@ -71,35 +71,22 @@ class Hoyo(commands.Cog):
     @app_commands.command(
         name=app_commands.locale_str("notes"), description=COMMANDS["notes"].description
     )
-    @app_commands.rename(**get_rename_kwargs(user=True, account=True))
-    @app_commands.describe(**get_describe_kwargs(user=True, account=True))
+    @app_commands.rename(**get_rename_kwargs(account=True))
+    @app_commands.describe(**get_describe_kwargs(account=True))
     async def notes_command(
         self,
         i: Interaction,
-        user: User = None,
         account: app_commands.Transform[
             HoyoAccount | None, HoyoAccountTransformer(COMMANDS["notes"].games)
         ] = None,
     ) -> None:
         await i.response.defer(ephemeral=ephemeral(i))
 
-        user = user or i.user
-        accounts = await self.bot.get_accounts(user.id, COMMANDS["notes"].games)
-        is_author = user.id == i.user.id
-        if not is_author:
-            accounts = [acc for acc in accounts if acc.public]
-            if not accounts:
-                raise NoAccountFoundError(COMMANDS["notes"].games or ())
-
+        accounts = await self.bot.get_accounts(i.user.id, COMMANDS["notes"].games)
         overview = account is None and len(accounts) > 1
-        if account is None:
-            account = (
-                await self.bot.get_account(
-                    user.id, COMMANDS["notes"].games, COMMANDS["notes"].platform
-                )
-                if is_author
-                else next((acc for acc in accounts if acc.current), accounts[0])
-            )
+        account = account or await self.bot.get_account(
+            i.user.id, COMMANDS["notes"].games, COMMANDS["notes"].platform
+        )
         settings = await Settings.get(user_id=i.user.id)
 
         view = NotesView(

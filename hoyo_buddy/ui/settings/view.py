@@ -101,6 +101,8 @@ class SettingsState(ui.SessionState):
     category: SettingsCategory = SettingsCategory.USER_SETTINGS
     account_id: int | None = None
     accompany_page_index: int = 0
+    show_command_hint: bool = False
+    """Whether the menu was opened from another command, so it points to /settings."""
 
 
 class SettingsView(ui.SessionView[SettingsState]):
@@ -281,6 +283,9 @@ class SettingsView(ui.SessionView[SettingsState]):
             )
 
         container.add_item(ui.ActionRow(CategorySelect(self.category)))
+        if self.state.show_command_hint:
+            hint = LocaleStr(key="menu_command_hint", command="</settings>")
+            container.add_item(ui.TextDisplay(LocaleStr(custom_str="-# {hint}", hint=hint)))
 
         self.clear_items()
         self.add_item(container)

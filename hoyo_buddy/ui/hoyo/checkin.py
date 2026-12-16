@@ -15,7 +15,12 @@ from hoyo_buddy.enums import Platform
 from hoyo_buddy.l10n import LocaleStr
 from hoyo_buddy.models import DrawInput, Reward
 from hoyo_buddy.ui import Button, SessionButton, SessionState
-from hoyo_buddy.ui.settings.button import FakeSettingsButton
+from hoyo_buddy.ui.settings.button import (
+    get_settings_button_emoji,
+    get_settings_button_label,
+    open_settings,
+)
+from hoyo_buddy.ui.settings.view import SettingsCategory
 from hoyo_buddy.utils import ephemeral, get_now
 
 if TYPE_CHECKING:
@@ -36,6 +41,11 @@ CHECK_IN_URLS = {
     Game.ZZZ: "https://act.hoyolab.com/bbs/event/signin/zzz/e202406031448091.html?act_id=e202406031448091",
     Game.TOT: "https://act.hoyolab.com/bbs/event/signin/nxx/index.html?act_id=e202202281857121",
     Game.PETIT_PLANET: "https://act.hoyolab.com/planet/mx-community/signin/index.html?hyl_presentation_style=fullscreen&hyl_auth_required=true#/pages/index?act_id=e202611201450041&biz=planet",
+}
+
+SETTINGS_ACTIONS = {
+    "settings": SettingsCategory.ACCOUNT_SETTINGS,
+    "notification_settings": SettingsCategory.NOTIFICATION_SETTINGS,
 }
 
 
@@ -88,8 +98,10 @@ class CheckInUI(ui.SessionView[CheckInState]):
     async def handle(self, action: str, i: Interaction, values: list[str]) -> None:  # ruff:ignore[unused-method-argument]
         if action == "claim":
             await self._claim(i)
-        elif action == "settings":
-            await FakeSettingsButton.send_notice(i, self.locale)
+        elif action in SETTINGS_ACTIONS:
+            await open_settings(
+                i, locale=self.locale, category=SETTINGS_ACTIONS[action], account_id=self.account.id
+            )
 
     def add_items(self) -> None:
         self._rows[0].append(
@@ -115,11 +127,12 @@ class CheckInUI(ui.SessionView[CheckInState]):
             [
                 SessionButton(
                     self.sid,
-                    "settings",
+                    action,
                     style=discord.ButtonStyle.blurple,
-                    label=LocaleStr(key="fake_settings_button_label"),
-                    emoji=emojis.SETTINGS,
+                    label=get_settings_button_label(category),
+                    emoji=get_settings_button_emoji(category),
                 )
+                for action, category in SETTINGS_ACTIONS.items()
             ]
         )
 

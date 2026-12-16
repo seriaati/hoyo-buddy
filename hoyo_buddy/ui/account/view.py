@@ -10,7 +10,8 @@ from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.emojis import CHECK, get_game_emoji
 from hoyo_buddy.l10n import EnumStr, LocaleStr
 from hoyo_buddy.ui import ClassicSessionView, SessionState
-from hoyo_buddy.ui.settings.button import FakeSettingsButton
+from hoyo_buddy.ui.settings.button import SettingsButton
+from hoyo_buddy.ui.settings.view import SettingsCategory
 
 from .. import SelectOption
 from .items.acc_select import AccountSelect
@@ -154,7 +155,15 @@ class AccountManager(ClassicSessionView[AccountManagerState]):
         else:
             self.add_item(AddAccountButton())
         if self.state.settings_button:
-            self.add_item(FakeSettingsButton())
+            account = self.selected_account
+            self.add_item(
+                SettingsButton(
+                    category=SettingsCategory.USER_SETTINGS
+                    if account is None
+                    else SettingsCategory.ACCOUNT_SETTINGS,
+                    account_id=None if account is None else account.id,
+                )
+            )
 
     def _get_account_options(self) -> list[SelectOption]:
         return [

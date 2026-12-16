@@ -30,7 +30,8 @@ from hoyo_buddy.emojis import (
 from hoyo_buddy.enums import Game
 from hoyo_buddy.exceptions import MimoUnavailableError
 from hoyo_buddy.l10n import LocaleStr
-from hoyo_buddy.ui.settings.button import FakeSettingsButton
+from hoyo_buddy.ui.settings.button import SettingsButton
+from hoyo_buddy.ui.settings.view import SettingsCategory
 from hoyo_buddy.utils import convert_code_to_redeem_url, ephemeral, get_mimo_task_str
 
 if TYPE_CHECKING:
@@ -162,7 +163,14 @@ class MimoView(ui.ClassicSessionView[MimoState]):
         self.add_item(LotteryInfoButton())
         self.add_item(PointHistoryButton())
         self.add_item(InfoButton())
-        self.add_item(FakeSettingsButton())
+        self.add_item(
+            SettingsButton(category=SettingsCategory.MIMO_SETTINGS, account_id=self.account.id)
+        )
+        self.add_item(
+            SettingsButton(
+                category=SettingsCategory.MIMO_NOTIFICATION_SETTINGS, account_id=self.account.id
+            )
+        )
 
     def add_shop_items(
         self, shop_items: Sequence[genshin.models.MimoShopItem], points: int

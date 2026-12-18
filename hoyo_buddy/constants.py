@@ -52,7 +52,7 @@ DB_SMALLINT_MAX = 32767
 
 FREE_ACCOUNT_LIMIT = 6
 # Sponsors get early access to newly supported games before they open to everyone.
-SPONSOR_ONLY_GAMES: frozenset[Game] = frozenset({Game.PETIT_PLANET})
+SPONSOR_ONLY_GAMES: frozenset[Game] = frozenset()
 FREE_CUSTOM_IMAGE_LIMIT = 5
 FREE_AI_IMAGE_DAILY_LIMIT = 5
 SPONSOR_ACCOMPANY_CHARACTER_LIMIT = 10

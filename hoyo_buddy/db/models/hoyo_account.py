@@ -51,6 +51,8 @@ class HoyoAccount(BaseModel):
     mimo_buy_scope = fields.CharEnumField(MimoBuyScope, max_length=16, default=MimoBuyScope.ALL)
     mimo_draw_spare_only = fields.BooleanField(default=True)
     """Sponsor-only: auto draw leaves enough points for the items auto buy is set to buy."""
+    mimo_server: fields.Field[str | None] = fields.CharField(max_length=32, null=True)
+    """Genshin-only: server of the game account to bind to Traveling Mimo each season."""
 
     # Auto tasks
     # Future me: Make sure to change AUTO_TASK_TOGGLE_FIELDS in constants.py if you modify this section

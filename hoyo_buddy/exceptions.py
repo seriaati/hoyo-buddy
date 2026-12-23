@@ -249,6 +249,20 @@ class MimoUnavailableError(HoyoBuddyError):
         super().__init__(message=LocaleStr(key="mimo_game_unavailable", game=EnumStr(game)))
 
 
+class MimoServerNotSelectedError(HoyoBuddyError):
+    def __init__(self) -> None:
+        super().__init__(message=LocaleStr(key="mimo_server_not_selected_error"))
+
+
+class NoMimoServerAccountError(HoyoBuddyError):
+    def __init__(self, server: str) -> None:
+        super().__init__(
+            message=LocaleStr(
+                key="mimo_no_server_account_error", server=LocaleStr(key=f"genshin_server.{server}")
+            )
+        )
+
+
 class CantRedeemCodeError(HoyoBuddyError):
     def __init__(self) -> None:
         super().__init__(message=LocaleStr(key="redeeem_code.cookie_token_expired_description"))

@@ -821,7 +821,6 @@ zzz_annihilation_simulacrum: Annihilation Simulacrum
 challenge_command_annihilation_desc: Generate Annihilation Simulacrum card
 zzz_labyrinth: Enigma of the Labyrinth
 challenge_command_labyrinth_desc: Generate Enigma of the Labyrinth card
-gi_mimo_start_desc: "Please set up the Traveling Mimo event on [HoYoLAB]({url}) first"
 mimo_auto_draw_button_label: Auto prize draw
 mimo_auto_draw_desc: "Hoyo Buddy will draw prizes for you with your points."
 mimo_auto_draw.always: Draw whenever possible
@@ -921,6 +920,15 @@ layout_view_edited: "Interactive components have been disabled to save system re
 mimo_title: Traveling Mimo Settings
 mimo_minimum_point_label: Minimum points to keep
 mimo_minimum_point_desc: "Auto buy and auto prize draw will never spend your points below this value."
+mimo_server.title: Region
+mimo_server.desc: "Each Traveling Mimo season needs one of your Genshin Impact accounts to be chosen. Hoyo Buddy will choose the account in this region if you haven't chosen one on HoYoLAB. If you only have one account, you don't need to set this."
+mimo_server.not_selected: Not selected
+mimo_server_not_selected_error: "Hoyo Buddy doesn't know which of your Genshin Impact accounts to use for Traveling Mimo. Please choose a region in Traveling Mimo Settings using </settings>."
+mimo_no_server_account_error: "You don't have a Genshin Impact account in the {server} region. Please choose another region in Traveling Mimo Settings using </settings>."
+genshin_server.os_usa: America
+genshin_server.os_euro: Europe
+genshin_server.os_asia: Asia
+genshin_server.os_cht: "TW, HK, MO"
 disable_all_button_label: Disable all notifications
 apply_template_to_all_chars: Apply current template to all characters
 apply_template_to_all_chars_desc: "All **future and current** characters will use **{template}**."

@@ -95,8 +95,8 @@ class MimoRestockSnipe(AutoMimoMixin):
         for account in accounts:
             try:
                 restock_at = await cls._get_restock_time(account)
-            except HoyoBuddyError:
-                # The account hasn't started this game's Mimo event, so HoYoLAB rejects it
+            except (HoyoBuddyError, genshin.GenshinException):
+                # The account can't take part in this game's Mimo event, e.g. binding it failed
                 continue
             break
 

@@ -22,6 +22,7 @@ from hoyo_buddy.constants import (
     AMBR_UI_URL,
     DMG_BONUS_IDS,
     ELEMENT_TO_BONUS_PROP_ID,
+    GENSHIN_OVERSEAS_SERVERS,
     GPY_PATH_TO_EKNA_PATH,
     HB_GAME_TO_GPY_GAME,
     LOCALE_TO_HOYO_LANG,
@@ -46,7 +47,11 @@ from hoyo_buddy.constants import (
 from hoyo_buddy.db import JSONFile
 from hoyo_buddy.embeds import DefaultEmbed
 from hoyo_buddy.enums import Game, GenshinElement, Locale, MimoBuyScope
-from hoyo_buddy.exceptions import HoyoBuddyError, NoCardDataError
+from hoyo_buddy.exceptions import (
+    MimoServerNotSelectedError,
+    NoCardDataError,
+    NoMimoServerAccountError,
+)
 from hoyo_buddy.hoyo.clients.yatta import YattaAPIClient
 from hoyo_buddy.l10n import LocaleStr
 from hoyo_buddy.utils import capture_exception, get_now, sleep
@@ -151,14 +156,49 @@ class GenshinClient(ProxyGenshinClient):
         try:
             return await super()._request_mimo(endpoint, method=method, params=params, data=data)
         except genshin.GenshinException as e:
-            if e.retcode == -510001:  # Invalid fields in calculation
-                raise HoyoBuddyError(
-                    message=LocaleStr(
-                        key="gi_mimo_start_desc",
-                        url="https://act.hoyolab.com/ys/event/bbs-event-20251029points/index.html",
-                    )
-                ) from e
-            raise
+            # Genshin returns -510001 when no game account is bound for the current season.
+            # Binding requests the index endpoint itself, so skip it to avoid infinite recursion
+            if (
+                e.retcode != -510001
+                or self._account.game is not Game.GENSHIN
+                or endpoint == "index"
+            ):
+                raise
+
+        await self._ensure_mimo_account_bound()
+        return await super()._request_mimo(endpoint, method=method, params=params, data=data)
+
+    async def _get_genshin_mimo_game(self) -> genshin.models.MimoGame | None:
+        games = await self.get_mimo_games()
+        return next((game for game in games if game.game is genshin.Game.GENSHIN), None)
+
+    async def _get_mimo_account_to_bind(self) -> genshin.models.GenshinAccount:
+        server = self._account.mimo_server
+        if server is not None:
+            account = await self.get_server_account(server)
+            if account is None:
+                raise NoMimoServerAccountError(server)
+            return account
+
+        accounts = [await self.get_server_account(server) for server in GENSHIN_OVERSEAS_SERVERS]
+        accounts = [account for account in accounts if account is not None]
+        if len(accounts) != 1:
+            raise MimoServerNotSelectedError
+        return accounts[0]
+
+    async def _ensure_mimo_account_bound(self) -> None:
+        mimo_game = await self._get_genshin_mimo_game()
+        if mimo_game is None or mimo_game.bound_uid is not None:
+            return
+
+        account = await self._get_mimo_account_to_bind()
+        try:
+            await self.bind_mimo_account(account.uid, version_id=mimo_game.version_id)
+        except genshin.GenshinException:
+            # The mimo auto tasks run at the same time, another one may have just bound the account
+            mimo_game = await self._get_genshin_mimo_game()
+            if mimo_game is None or mimo_game.bound_uid is None:
+                raise
 
     def set_lang(self, locale: Locale) -> None:
         if self._account.game is Game.STARRAIL and locale is Locale.turkish:

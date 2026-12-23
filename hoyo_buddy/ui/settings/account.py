@@ -3,15 +3,17 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import discord
+import genshin
 
 from hoyo_buddy import emojis, ui
 from hoyo_buddy.constants import (
     AUTO_GACHA_IMPORT_SUPPORT_GAMES,
     AUTO_REDEEM_SUPPORT_GAMES,
+    GENSHIN_OVERSEAS_SERVERS,
     MIMO_AUTO_DRAW_SUPPORT_GAMES,
 )
 from hoyo_buddy.enums import Game, MimoBuyScope, Platform
-from hoyo_buddy.exceptions import SponsorPerkError
+from hoyo_buddy.exceptions import NoMimoServerAccountError, SponsorPerkError
 from hoyo_buddy.l10n import LocaleStr
 
 from ._common import AccountToggleButton
@@ -125,6 +127,54 @@ class MimoAutoDrawSelect(ui.Select["SettingsView"]):
             account.mimo_draw_spare_only = value == "spare_only"
         await account.save(update_fields=("mimo_auto_draw", "mimo_draw_spare_only"))
         await self.view.update(i)
+
+
+class MimoServerSelect(ui.Select["SettingsView"]):
+    NOT_SELECTED = "none"
+
+    def __init__(self, *, current: str | None) -> None:
+        super().__init__(
+            custom_id="mimo_server_select",
+            options=[
+                ui.SelectOption(
+                    label=LocaleStr(key="mimo_server.not_selected"),
+                    value=self.NOT_SELECTED,
+                    default=current is None,
+                ),
+                *(
+                    ui.SelectOption(
+                        label=LocaleStr(key=f"genshin_server.{server}"),
+                        value=server,
+                        default=server == current,
+                    )
+                    for server in GENSHIN_OVERSEAS_SERVERS
+                ),
+            ],
+        )
+
+    async def callback(self, i: Interaction) -> None:
+        await i.response.defer()
+
+        view = self.view
+        account = view.account
+        server = None if self.values[0] == self.NOT_SELECTED else self.values[0]
+
+        # HoYoLAB binds one game account per login, so accounts sharing a login share the setting
+        same_login_accounts = [
+            acc
+            for acc in view.accounts
+            if acc.game is Game.GENSHIN and acc.cookies == account.cookies
+        ]
+
+        if server is not None and await account.client.get_server_account(server) is None:
+            # Put the dropdown back to the saved value
+            await view.update(i)
+            raise NoMimoServerAccountError(server)
+
+        for acc in same_login_accounts:
+            acc.mimo_server = server
+            await acc.save(update_fields=("mimo_server",))
+        await view.update(i)
 
 
 class MimoAutoBuySnipeToggleButton(ui.EmojiToggleButton["SettingsView"]):
@@ -297,3 +347,22 @@ class MimoSettingsContainer(ui.DefaultContainer["SettingsView"]):
                 accessory=MinimumPointsButton(current=account.mimo_minimum_point),
             ),
         )
+
+        if account.game is Game.GENSHIN and account.region is genshin.Region.OVERSEAS:
+            self.add_item(
+                discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small)
+            )
+            self.add_item(
+                discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small)
+            )
+            self.add_item(
+                ui.TextDisplay(
+                    LocaleStr(
+                        custom_str="### {emoji} {title}\n{desc}",
+                        emoji=emojis.LANGUAGE,
+                        title=LocaleStr(key="mimo_server.title"),
+                        desc=LocaleStr(key="mimo_server.desc"),
+                    )
+                )
+            )
+            self.add_item(ui.ActionRow(MimoServerSelect(current=account.mimo_server)))

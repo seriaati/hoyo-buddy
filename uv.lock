@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
@@ -1011,7 +1011,7 @@ wheels = [
 [[package]]
 name = "genshin"
 version = "1.7.33"
-source = { git = "https://github.com/thesadru/genshin.py?branch=master#cb88c3450e9f3ffb770b26c623ed11f29ce540e2" }
+source = { git = "https://github.com/thesadru/genshin.py?branch=master#adf4c0dd1f38298764e999729ebf308bdde05a4f" }
 dependencies = [
     { name = "aiohttp" },
     { name = "pydantic" },

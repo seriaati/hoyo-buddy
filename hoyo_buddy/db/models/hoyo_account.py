@@ -53,6 +53,10 @@ class HoyoAccount(BaseModel):
     """Sponsor-only: auto draw leaves enough points for the items auto buy is set to buy."""
     mimo_server: fields.Field[str | None] = fields.CharField(max_length=32, null=True)
     """Genshin-only: server of the game account to bind to Traveling Mimo each season."""
+    collect_market = fields.BooleanField(default=True)
+    """Petit Planet-only: show this account's crop prices and shop stock to others on its server."""
+    share_star_code = fields.BooleanField(default=False)
+    """Petit Planet-only: show this account's Star Code next to its crop prices and shop stock."""
 
     # Auto tasks
     # Future me: Make sure to change AUTO_TASK_TOGGLE_FIELDS in constants.py if you modify this section
@@ -86,6 +90,7 @@ class HoyoAccount(BaseModel):
     gacha_cursors: fields.Field[dict[str, int]] = fields.JSONField(default=dict)
     """Newest gacha record ID fetched from the API per banner type, for incremental imports."""
     mimo_all_claimed_time: fields.Field[datetime.datetime | None] = fields.DatetimeField(null=True)
+    next_market_time: fields.Field[datetime.datetime | None] = fields.DatetimeField(null=True)
 
     show_uid: bool = False
     """Whether the owner turned on Show UID. Not a DB field, set by `load_show_uid`."""

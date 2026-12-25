@@ -89,6 +89,7 @@ type AutoTaskType = Literal[
     "mimo_task", "mimo_buy", "mimo_draw", "redeem", "checkin", "accompany", "gacha_import"
 ]
 type SleepTime = Literal[
+    "planet_market",
     "checkin",
     "accompany",
     "accompany_read",

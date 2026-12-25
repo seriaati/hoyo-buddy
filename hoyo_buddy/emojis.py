@@ -95,6 +95,7 @@ STELLAR_JADE_EMOJI = _emoji("JADE")
 POLYCHROME_EMOJI = _emoji("POLYCHROME")
 GEODE_EMOJI = _emoji("GeodeOfReplication")
 ARCANE_EMOJI = _emoji("ArcaneKeystone")
+PETIT_PLANET_COIN = _emoji("PETIT_PLANET_COIN")
 
 CURRENCY_EMOJIS: Final[dict[Game, str]] = {
     Game.GENSHIN: PRIMOGEM_EMOJI,

@@ -1375,6 +1375,7 @@ SLEEP_TIMES: dict[SleepTime, float] = {
     "notes_check": 1.2,
     "dm": 0.1,
     "gacha_import": 1.0,
+    "planet_market": 1.0,
 }
 
 CONCURRENT_TASK_NUM = 100
@@ -1389,6 +1390,9 @@ AUTO_TASK_FEATURE_KEYS: dict[AutoTaskType, str] = {
     "accompany": "accompany_button_label",
     "gacha_import": "auto_gacha_import_label",
 }
+
+PLANET_MATCH_LOCALE = Locale.american_english
+"""Language that names of Petit Planet shop items are stored and matched in."""
 
 GUILD_ID = 1131592943791263745 if CONFIG.is_dev else 1000727526194298910
 

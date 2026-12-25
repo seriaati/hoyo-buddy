@@ -278,6 +278,27 @@ class AccountSettingsContainer(ui.DefaultContainer["SettingsView"]):
             ),
         )
 
+        if account.game is Game.PETIT_PLANET:
+            for attr, emoji in (
+                ("collect_market", emojis.PAYMENTS),
+                ("share_star_code", emojis.PUBLISH),
+            ):
+                self.add_item(
+                    discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small)
+                )
+                self.add_item(
+                    ui.Section(
+                        ui.TextDisplay(
+                            LocaleStr(
+                                custom_str="### {emoji} {desc}",
+                                emoji=emoji,
+                                desc=LocaleStr(key=f"{attr}_desc"),
+                            )
+                        ),
+                        accessory=AccountToggleButton(attr=attr, current=getattr(account, attr)),
+                    )
+                )
+
 
 class MimoSettingsContainer(ui.DefaultContainer["SettingsView"]):
     def __init__(self, *, account: HoyoAccount, is_supporter: bool) -> None:

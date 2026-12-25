@@ -42,7 +42,7 @@ if TYPE_CHECKING:
 
 __all__ = ("AppCommandTranslator", "LocaleStr", "Translator")
 
-Mi18nGame: TypeAlias = Literal["mimo", "gacha-gi", "gacha-hsr", "gacha-zzz"] | Game
+Mi18nGame: TypeAlias = Literal["mimo", "gacha-gi", "gacha-hsr", "gacha-zzz", "planet-market"] | Game
 
 COMMAND_REGEX = r"</[^>]+>"
 DOCS_REGEX = r":docs/[^:\s]+:"
@@ -62,6 +62,7 @@ GAME_MI18N_FILES: Final[dict[Mi18nGame, tuple[str, str]]] = {
     "gacha-gi": ("https://webstatic.mihoyo.com/admin/mi18n/hk4e_cn", "m20250904hy2dmxqebk"),
     "gacha-hsr": ("https://webstatic.hoyoverse.com/admin/mi18n/hkrpg_cn", "m12211711281351"),
     "gacha-zzz": ("https://webstatic.hoyoverse.com/admin/mi18n/nap_cn", "m20230424hy34uw5h4w"),
+    "planet-market": ("https://fastcdn.hoyoverse.com/mi18n/hyg_global", "m20261106hy3hzi82dc"),
 }
 FILENAME_TO_GAME: Final[dict[str, Mi18nGame]] = {v[1]: k for k, v in GAME_MI18N_FILES.items()}
 

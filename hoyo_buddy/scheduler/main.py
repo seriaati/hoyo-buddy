@@ -16,6 +16,7 @@ from hoyo_buddy.hoyo.auto_tasks.auto_redeem import AutoRedeem
 from hoyo_buddy.hoyo.auto_tasks.daily_checkin import DailyCheckin
 from hoyo_buddy.hoyo.auto_tasks.mimo_snipe import MimoRestockSnipe
 from hoyo_buddy.hoyo.auto_tasks.mixin import AutoTaskQueue
+from hoyo_buddy.hoyo.auto_tasks.planet_market import PlanetMarketCollect
 from hoyo_buddy.hoyo.auto_tasks.update_standard_items import UpdateStandardItems
 from hoyo_buddy.utils import get_now
 
@@ -70,6 +71,9 @@ class Scheduler:
 
         # Gacha import
         self._spawn(AutoGachaImport.execute(self.session, self.pool))
+
+        # Petit Planet markets
+        self._spawn(PlanetMarketCollect.execute())
 
     async def send_heartbeat(self) -> None:
         if CONFIG.scheduler_heartbeat_url is None:

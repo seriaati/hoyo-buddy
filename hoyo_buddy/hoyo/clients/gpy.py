@@ -72,6 +72,12 @@ class MimoClaimTaksResult(NamedTuple):
     all_claimed: bool
 
 
+class PlanetMarket(genshin.models.PlanetMarket):
+    # Not in genshin.py's model
+    weekly_countdown: genshin.models.PlanetMarketCountdown
+    """Time until the crops that can be sold change."""
+
+
 def _create_gpy_cache() -> genshin.cache.BaseCache:
     """Create the genshin.py API cache, using Redis if available."""
     static_ttl = 3600 * 24 * 31  # 31 days
@@ -144,6 +150,11 @@ class GenshinClient(ProxyGenshinClient):
         self._account.cookies = "; ".join(f"{k}={v}" for k, v in cookies.items())
         vars(self._account).pop("dict_cookies", None)
         await self._account.save(update_fields=("cookies",))
+
+    async def get_planet_market(
+        self, uid: int | None = None, *, lang: str | None = None
+    ) -> PlanetMarket:
+        return PlanetMarket(**await self._request_planet_market("shop/home", uid, lang=lang))
 
     async def _request_mimo(
         self,

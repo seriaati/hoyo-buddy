@@ -14,6 +14,7 @@ from hoyo_buddy.ui.hoyo.diary import DiaryView
 from hoyo_buddy.ui.hoyo.genshin.exploration import ExplorationView
 from hoyo_buddy.ui.hoyo.genshin.lunar_arcana import LunarArcanaView
 from hoyo_buddy.ui.hoyo.mimo import MimoView
+from hoyo_buddy.ui.hoyo.planet_market import PlanetMarketView
 from hoyo_buddy.ui.hoyo.web_events import WebEventsView
 from hoyo_buddy.utils import ephemeral
 from hoyo_buddy.utils.misc import handle_autocomplete_errors
@@ -320,6 +321,32 @@ class Hoyo(commands.Cog):
 
         await show_anniversary_dismissible(i)
 
+    @app_commands.command(
+        name=app_commands.locale_str("starmigo-market"),
+        description=COMMANDS["starmigo-market"].description,
+    )
+    @app_commands.rename(**get_rename_kwargs(account=True))
+    @app_commands.describe(**get_describe_kwargs(account=True))
+    async def starmigo_market_command(
+        self,
+        i: Interaction,
+        account: app_commands.Transform[
+            HoyoAccount | None, HoyoAccountTransformer(COMMANDS["starmigo-market"].games)
+        ] = None,
+    ) -> None:
+        await i.response.defer(ephemeral=ephemeral(i))
+
+        account = account or await self.bot.get_account(
+            i.user.id, COMMANDS["starmigo-market"].games, COMMANDS["starmigo-market"].platform
+        )
+        settings = await Settings.get(user_id=i.user.id)
+        view = PlanetMarketView(
+            account, dark_mode=settings.dark_mode, author=i.user, locale=await get_locale(i)
+        )
+        await view.start(i)
+
+        await show_anniversary_dismissible(i)
+
     @geetest_command.autocomplete("type_")
     @handle_autocomplete_errors
     async def geetest_type_autocomplete(
@@ -340,6 +367,7 @@ class Hoyo(commands.Cog):
     @geetest_command.autocomplete("account")
     @web_events_command.autocomplete("account")
     @diary_command.autocomplete("account")
+    @starmigo_market_command.autocomplete("account")
     @handle_autocomplete_errors
     async def acc_autocomplete(
         self, i: Interaction, current: str

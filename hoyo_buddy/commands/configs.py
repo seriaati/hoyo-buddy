@@ -47,6 +47,7 @@ type CommandName = Literal[
     "mimo",
     "web-events",
     "diary",
+    "starmigo-market",
     "accompany",
     "lb akasha",
     "lb view",
@@ -274,6 +275,13 @@ COMMANDS: dict[CommandName, CommandConfig] = {
         games=(Game.GENSHIN, Game.STARRAIL, Game.ZZZ),
         platform=Platform.HOYOLAB,
         description=locale_str("View your monthly currency income", key="diary_cmd_desc"),
+    ),
+    "starmigo-market": CommandConfig(
+        games=(Game.PETIT_PLANET,),
+        description=locale_str(
+            "View Petit Planet's Starmigo Market prices and other players' posts",
+            key="planet_market_cmd_desc",
+        ),
     ),
     "accompany": CommandConfig(
         games=ACCOMPANY_SUPPORT_GAMES,

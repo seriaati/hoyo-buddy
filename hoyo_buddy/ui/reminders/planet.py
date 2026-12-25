@@ -232,7 +232,7 @@ class PlanetAlertsContainer(ui.DefaultContainer["RemindersView"]):
         self._add_wishlist(alerts, matches)
         self._add_crops(alerts, crops)
 
-        self._add_separator()
+        self.add_item(discord.ui.Separator(visible=False, spacing=discord.SeparatorSpacing.small))
         if not account.collect_market:
             self.add_item(ui.TextDisplay(LocaleStr(key="planet_alerts_needs_collection")))
         elif not account.share_star_code:
@@ -240,11 +240,8 @@ class PlanetAlertsContainer(ui.DefaultContainer["RemindersView"]):
         else:
             self.add_item(ui.TextDisplay(LocaleStr(key="planet_alerts_all_planets")))
 
-    def _add_separator(self) -> None:
-        self.add_item(discord.ui.Separator(spacing=discord.SeparatorSpacing.small))
-
     def _add_section(self, key: str, lines: Sequence[str] = ()) -> None:
-        self._add_separator()
+        self.add_item(discord.ui.Separator(spacing=discord.SeparatorSpacing.large))
         self.add_item(
             ui.TextDisplay(
                 LocaleStr(

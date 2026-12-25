@@ -1016,7 +1016,7 @@ auto_gacha_import_sponsor_perk_message: Automatic gacha log imports are a sponso
 multi_accompany_sponsor_perk_message: "Auto accompanying more than one character is a sponsor perk. Sponsors can auto accompany up to {limit} characters per account."
 card_settings_animated_image: Animated image
 card_settings_animated_image_desc: "Use the character's animated art on the card, only available for sponsors for characters with animated art, on Template 1 for GI and ZZZ and Templates 1 and 2 for HSR. GI cards use the animated Genius Invokation TCG card art. Use </sponsor> to learn more."
-reminders_command_description: "Configure real-time notes, farm, and web event reminders"
+reminders_command_description: "Configure real-time notes, farm, web event, and Petit Planet reminders"
 reminders_button_label: Reminders
 farm_reminder_title: Farm Reminders
 web_events_reminder_title: Web Event Reminders
@@ -1046,3 +1046,32 @@ planet_market_star_code_closed: "⚠️ Your Star Code is closed, so nobody can 
 planet_market_share_star_code_desc: "**Want to know which planets to visit?**\nShare your Star Code to see the Star Codes of other players. Hoyo Buddy users on your server can then use yours to visit your planet. You can stop sharing at any time in </settings>."
 collect_market_desc: "Contribute market data\nUse this account's crop prices and shop stock to help players on your server find the best prices and wishlist items. Also needed for your own market alerts in </reminders>. Your name and UID are never shown."
 share_star_code_desc: "Share Star Code\nShow your Star Code next to your crop prices and shop items, so other Hoyo Buddy users on your server can visit your planet to sell crops and shop. Only works if you contribute market data and your Star Code is open in the game."
+planet_market_crop_alerts_hint: "-# Get a message when a crop reaches the price you want with </reminders>"
+planet_market_wishlist_hint: "-# Get a message when an item you want is in stock with </reminders>"
+planet_alerts_title: Petit Planet Reminders
+planet_alerts_desc: "Get a Direct Message about your shop wishlist, crop prices, and daily login."
+planet_alerts_login_title: Daily login reminder
+planet_alerts_login_desc: "Reminds you before the daily reset, only if you haven't logged in to the game that day."
+planet_alerts_hours_before: "{hours} hour(s) before the daily reset"
+planet_alerts_wishlist_title: Shop wishlist
+planet_alerts_wishlist_desc: "Alerts you when clothing or furniture you want is in stock at Glenn's Goods. You can add up to {limit} items."
+planet_alerts_add_item: Add item
+planet_alerts_pick_item: Pick the item to add
+planet_alerts_remove_item: Remove an item
+planet_alerts_crops_title: Crop price alerts
+planet_alerts_crops_desc: "Alerts you when a crop reaches the price you set."
+planet_alerts_crop_period_toggle: Reminder a day before crops change
+planet_alerts_set_target: Set a target price for a crop
+planet_alerts_target_price: Alert me at this price or higher
+planet_alerts_target_price_desc: Enter 0 to remove the alert
+planet_alerts_needs_collection: "⚠️ Wishlist and crop alerts are paused. Turn on Contribute market data in </settings> to get them."
+planet_alerts_needs_star_code: "-# Alerts only cover your own planet. Turn on Share Star Code in </settings> to also get alerts, with Star Codes, for the planets of other Hoyo Buddy users on your server."
+planet_alerts_all_planets: "-# Alerts cover your planet and those of other Hoyo Buddy users on your server who share their Star Code."
+planet_alert_own_planet: Your planet
+planet_alert_wishlist_title: Items from your wishlist are in stock!
+planet_alert_crops_title: Crops reached your target price!
+planet_alert_crop_period_title: The crops you can sell are about to change!
+planet_alert_crop_period_desc: "Greenmarket switches to different crops {time}. Sell the ones you have before then."
+planet_alert_login_title: You haven't logged in to Petit Planet today!
+planet_alert_login_desc: "The day resets {time}. Log in before then so you don't miss today's rewards, 3 Star Anchors, and Daily Footprints."
+planet_alert_login_error: "Your Petit Planet login reminder was turned off because of an error. You can turn it back on in </reminders>."

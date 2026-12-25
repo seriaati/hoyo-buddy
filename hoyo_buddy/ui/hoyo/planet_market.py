@@ -531,6 +531,8 @@ class PlanetMarketView(ui.SessionView[PlanetMarketState]):
         if is_shop:
             page_buttons.append(ShopSearchButton())
         items.append(ui.ActionRow(*page_buttons))
+        if is_shop:
+            items.append(ui.TextDisplay(LocaleStr(key="planet_market_wishlist_hint")))
         return items
 
     def _build_best_prices(self, data: BestPricesData) -> list[ContainerItem]:
@@ -565,7 +567,12 @@ class PlanetMarketView(ui.SessionView[PlanetMarketState]):
             items.extend(self._build_offers(selected.name, data.offers))
 
         filters = [MarketOption(label=crop.name, value=value) for value, crop in data.crops.items()]
-        items.extend((ui.ActionRow(CropSelect(filters, self.state.crop)),))
+        items.extend(
+            (
+                ui.ActionRow(CropSelect(filters, self.state.crop)),
+                ui.TextDisplay(LocaleStr(key="planet_market_crop_alerts_hint")),
+            )
+        )
         return items
 
     @staticmethod

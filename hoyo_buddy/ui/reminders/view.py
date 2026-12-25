@@ -4,36 +4,42 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 import discord
+import pydantic
 
 from hoyo_buddy import ui
 from hoyo_buddy.commands.configs import COMMANDS
 from hoyo_buddy.db import get_locale
-from hoyo_buddy.db.models import FarmNotify, HoyoAccount
+from hoyo_buddy.db.models import FarmNotify, HoyoAccount, PlanetAlerts
 from hoyo_buddy.db.models.notif_settings import AccountNotifSettings
 from hoyo_buddy.emojis import get_game_emoji
+from hoyo_buddy.enums import Game
 from hoyo_buddy.exceptions import NoAccountFoundError
 from hoyo_buddy.l10n import LocaleStr
+from hoyo_buddy.ui.hoyo.planet_market import MarketOption, fetch_crop_options
 from hoyo_buddy.ui.reminders import notes
 from hoyo_buddy.ui.reminders.farm import FarmReminderContainer, get_farm_item_names
 from hoyo_buddy.ui.reminders.notes import ReminderContainer
+from hoyo_buddy.ui.reminders.planet import PlanetAlertsContainer
 from hoyo_buddy.ui.reminders.web_events import WebEventsReminderContainer
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from hoyo_buddy.enums import Game, Locale
+    from hoyo_buddy.enums import Locale
     from hoyo_buddy.types import Interaction
 
 
 class ReminderCategory(StrEnum):
     NOTES = "reminder_settings_title"
     FARM = "farm_reminder_title"
+    PETIT_PLANET = "planet_alerts_title"
     WEB_EVENTS = "web_events_reminder_title"
 
 
 CATEGORY_GAMES: dict[ReminderCategory, Iterable[Game]] = {
     ReminderCategory.NOTES: notes.SUPPORT_GAMES,
     ReminderCategory.FARM: COMMANDS["farm reminder"].games or (),
+    ReminderCategory.PETIT_PLANET: (Game.PETIT_PLANET,),
     ReminderCategory.WEB_EVENTS: COMMANDS["web-events"].games or (),
 }
 
@@ -84,6 +90,9 @@ class RemindersState(ui.SessionState):
     account_id: int | None = None
     show_command_hint: bool = False
     """Whether the menu was opened from another command, so it points to /reminders."""
+    planet_crops: list[MarketOption] | None = None
+    planet_matches: list[MarketOption] = pydantic.Field(default_factory=list)
+    """Results of the last shop item search."""
 
 
 class RemindersView(ui.SessionView[RemindersState]):
@@ -140,8 +149,20 @@ class RemindersView(ui.SessionView[RemindersState]):
         return view
 
     async def _set_accounts(self, user_id: int) -> None:
+        all_accounts = await HoyoAccount.filter(user_id=user_id)
+        if self.state.account_id is None:
+            # Not every game has notes reminders, so open the first category the user can use
+            self.category = next(
+                (
+                    category
+                    for category in ReminderCategory
+                    if any(acc.game in CATEGORY_GAMES[category] for acc in all_accounts)
+                ),
+                self.category,
+            )
+
         games = CATEGORY_GAMES[self.category]
-        accounts = [acc for acc in await HoyoAccount.filter(user_id=user_id) if acc.game in games]
+        accounts = [acc for acc in all_accounts if acc.game in games]
         if not accounts:
             raise NoAccountFoundError(games)
 
@@ -164,8 +185,24 @@ class RemindersView(ui.SessionView[RemindersState]):
             notif_settings, _ = await AccountNotifSettings.get_or_create(account=self.account)
             return WebEventsReminderContainer(notif_settings=notif_settings)
 
+        if self.category is ReminderCategory.PETIT_PLANET:
+            if self.state.planet_crops is None:
+                client = self.account.client
+                client.set_lang(self.locale)
+                self.state.planet_crops = await fetch_crop_options(client, self.account.uid)
+            return PlanetAlertsContainer(
+                self.account,
+                await self.get_planet_alerts(),
+                crops=self.state.planet_crops,
+                matches=self.state.planet_matches,
+            )
+
         msg = f"Unknown reminder category: {self.category}"
         raise ValueError(msg)
+
+    async def get_planet_alerts(self) -> PlanetAlerts:
+        alerts, _ = await PlanetAlerts.get_or_create(account=self.account)
+        return alerts
 
     async def update(self, i: Interaction) -> None:
         if not i.response.is_done():
@@ -177,6 +214,9 @@ class RemindersView(ui.SessionView[RemindersState]):
 
     async def _render(self, i: Interaction) -> None:
         await self._set_accounts(i.user.id)
+        if self.state.account_id != self.account.id:
+            self.state.planet_crops = None
+            self.state.planet_matches = []
         self.state.account_id = self.account.id
 
         container = await self._get_container(i)

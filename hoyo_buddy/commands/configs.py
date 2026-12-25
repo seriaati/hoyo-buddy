@@ -342,7 +342,7 @@ COMMANDS: dict[CommandName, CommandConfig] = {
     ),
     "reminders": CommandConfig(
         description=locale_str(
-            "Configure real-time notes, farm, and web event reminders",
+            "Configure real-time notes, farm, web event, and Petit Planet reminders",
             key="reminders_command_description",
         )
     ),

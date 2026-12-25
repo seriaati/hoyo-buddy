@@ -19,6 +19,7 @@ from ..hoyo.auto_tasks.auto_redeem import AutoRedeem
 from ..hoyo.auto_tasks.daily_checkin import DailyCheckin
 from ..hoyo.auto_tasks.farm_check import FarmChecker
 from ..hoyo.auto_tasks.notes_check import NotesChecker
+from ..hoyo.auto_tasks.planet_alerts import PlanetAlertNotify
 from ..utils import get_now
 
 if TYPE_CHECKING:
@@ -51,6 +52,7 @@ class RunTaskView(ui.View):
             AutoMimoDraw,
             WebEventsNotify,
             EmbedSender,
+            PlanetAlertNotify,
         )
         for task in tasks:
             self.add_item(RunTaskButton(task))
@@ -78,6 +80,7 @@ class Schedule(commands.Cog):
         self.run_farm_checks.start()
         self.run_notes_check.start()
         self.run_web_events_notify.start()
+        self.run_planet_alerts.start()
         self.update_supporter_ids.start()
 
         self.update_assets.start()
@@ -87,6 +90,7 @@ class Schedule(commands.Cog):
         self.run_farm_checks.cancel()
         self.run_notes_check.cancel()
         self.run_web_events_notify.cancel()
+        self.run_planet_alerts.cancel()
         self.update_supporter_ids.cancel()
 
         self.update_assets.cancel()
@@ -132,6 +136,10 @@ class Schedule(commands.Cog):
         await WebEventsNotify.execute(self.bot)
 
     @tasks.loop(minutes=10)
+    async def run_planet_alerts(self) -> None:
+        await PlanetAlertNotify.execute(self.bot)
+
+    @tasks.loop(minutes=10)
     async def update_supporter_ids(self) -> None:
         api_key = CONFIG.sponsors_api_key
         if api_key is None:
@@ -164,6 +172,7 @@ class Schedule(commands.Cog):
     @run_notes_check.before_loop
     @run_send_embeds.before_loop
     @run_web_events_notify.before_loop
+    @run_planet_alerts.before_loop
     @update_supporter_ids.before_loop
     async def before_loops(self) -> None:
         await self.bot.wait_until_ready()

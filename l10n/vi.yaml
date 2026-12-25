@@ -460,6 +460,7 @@ wind: Phong
 yatta_character_detail_page_label: Chi tiết
 yatta_character_eidolon_page_label: TInh Hồn
 yatta_character_embed_description: "{rarity}\nNguyên Tố: {element}\nVận Mệnh: {path}\nPhe Phái: {world}\n"
+yatta_character_enhancement_toggle_label: Cường hóa nhân vật
 yatta_character_skill_aoe_weakness_break_field_value: "Phạm Vi: {aoe_weakness_break}"
 yatta_character_skill_energy_field_name: Năng Lượng
 yatta_character_skill_energy_generation_field_value: "Sinh ra: {energy_generation}"
@@ -817,7 +818,10 @@ dismissible_card_settings_v2: "Cài đặt thẻ đã được cải tiến đ�
 mimo_lottery_info_hoyolab_decos: "...và {num} đồ trang trí HoYoLAB"
 zzz_deadly_assault: Tập Kích Nguy Cấp
 challenge_command_assault_desc: Tạo thẻ Tập Kích Nguy Cấp
-gi_mimo_start_desc: "Vui lòng thiết lập sự kiện Mimo Du Lịch trên [HoYoLAB]({url}) trước"
+zzz_annihilation_simulacrum: Chiến Hủy Diệt Giả Lập
+challenge_command_annihilation_desc: Tạo thẻ Chiến Hủy Diệt Giả Lập
+zzz_labyrinth: Mê Cung Quỷ Vực
+challenge_command_labyrinth_desc: Tạo thẻ Mê Cung Quỷ Vực
 mimo_auto_draw_button_label: Tự động rút thưởng
 mimo_auto_draw_desc: "Hoyo Buddy sẽ dùng điểm của bạn để rút thưởng giúp bạn."
 mimo_auto_draw.always: Rút thưởng bất cứ khi nào có thể
@@ -917,6 +921,15 @@ layout_view_edited: "Các thành phần tương tác đã bị vô hiệu hóa �
 mimo_title: Cài đặt Mimo Du Lịch
 mimo_minimum_point_label: Điểm tối thiểu cần giữ
 mimo_minimum_point_desc: "Tự động mua và tự động rút thưởng sẽ không bao giờ dùng điểm khiến điểm của bạn thấp hơn giá trị này."
+mimo_server.title: Khu vực
+mimo_server.desc: "Mỗi mùa Mimo Du Lịch cần chọn một trong các tài khoản Genshin Impact của bạn. Hoyo Buddy sẽ chọn tài khoản ở khu vực này nếu bạn chưa chọn trên HoYoLAB. Nếu bạn chỉ có một tài khoản thì không cần thiết lập mục này."
+mimo_server.not_selected: Chưa chọn
+mimo_server_not_selected_error: "Hoyo Buddy không biết nên dùng tài khoản Genshin Impact nào của bạn cho Mimo Du Lịch. Hãy chọn một khu vực trong Cài đặt Mimo Du Lịch bằng lệnh </settings>."
+mimo_no_server_account_error: "Bạn không có tài khoản Genshin Impact ở khu vực {server}. Hãy chọn khu vực khác trong Cài đặt Mimo Du Lịch bằng lệnh </settings>."
+genshin_server.os_usa: Châu Mỹ
+genshin_server.os_euro: Châu Âu
+genshin_server.os_asia: Châu Á
+genshin_server.os_cht: "TW, HK, MO"
 disable_all_button_label: Tắt tất cả thông báo
 apply_template_to_all_chars: Áp dụng mẫu thẻ hiện tại cho tất cả nhân vật
 apply_template_to_all_chars_desc: "Tất cả nhân vật **tương lai và hiện tại** sẽ sử dụng **{template}**."
@@ -938,7 +951,7 @@ card_settings_character_param: Nhân vật để sửa đổi cài đặt thẻ
 disabled_label: Đã tắt
 none: Không có
 fake_settings_button_label: Cài đặt
-fake_settings_button_title: Cài đặt đã được di chuyển!
+menu_command_hint: "Bạn cũng có thể mở menu này bằng {command}"
 captcha_not_showing_up: "CAPTCHA không hiển thị?"
 open_captcha_button_label: Nhấp để bắt đầu xác minh
 captcha_verifying: Đang xác minh...
@@ -1003,7 +1016,7 @@ auto_gacha_import_sponsor_perk_message: Tự động nhập nhật ký gacha là
 multi_accompany_sponsor_perk_message: "Tự động ghé thăm nhiều hơn một nhân vật là đặc quyền của nhà tài trợ. Nhà tài trợ có thể tự động ghé thăm tối đa {limit} nhân vật mỗi tài khoản."
 card_settings_animated_image: Ảnh động
 card_settings_animated_image_desc: "Dùng ảnh động của nhân vật trên thẻ. Chỉ dành cho nhà tài trợ, áp dụng với các nhân vật có ảnh động, trên Mẫu thẻ 1 đối với GI và ZZZ, Mẫu thẻ 1 và 2 đối với HSR. Thẻ GI dùng ảnh động từ lá bài Thất Thánh Triệu Hồi. Dùng </sponsor> để tìm hiểu thêm."
-reminders_command_description: "Thiết lập lời nhắc Ghi Chép Thời Gian Thực, cày nguyên liệu và sự kiện web"
+reminders_command_description: "Thiết lập lời nhắc Ghi Chép Thời Gian Thực, cày nguyên liệu, sự kiện web và Petit Planet"
 reminders_button_label: Lời nhắc
 farm_reminder_title: Nhắc nhở Cày
 web_events_reminder_title: Nhắc nhở Sự kiện Web
@@ -1018,3 +1031,46 @@ diary_trailblaze_calendar: Lịch Khai Phá
 diary_stellar_jade: Ngọc Ánh Sao
 diary_star_rail_pass: Vé Tinh Cầu
 diary_stellar_jade_sources: Nguồn Ngọc Ánh Sao
+planet_market_cmd_desc: "Xem giá ở Hội Chợ Bạn Sao của Petit Planet và bài đăng của người chơi khác"
+planet_market_refresh_time: "Làm mới {time}"
+planet_market_highest_price_first: Giá cao nhất trước
+planet_market_star_code_first: Ưu tiên bài đăng có Mã Trời Sao
+planet_market_best_prices: Giá tốt nhất
+planet_market_best_prices_desc: "Giá cây trồng của người dùng Hoyo Buddy trên máy chủ của bạn"
+planet_market_crop_prices: "Giá tốt nhất bạn có thể ghé bán: {best}\nTrung bình máy chủ: {average}\nHành tinh của bạn: {own}\n-# Số hành tinh được tính: {players}"
+planet_market_pick_crop: "Chọn một loại cây trồng bên dưới để xem có thể bán ở hành tinh nào."
+planet_market_no_offers: "Chưa có ai trên máy chủ của bạn chia sẻ Mã Trời Sao cho loại cây trồng này, hãy quay lại sau nhé!"
+planet_market_share_star_code: Chia sẻ Mã Trời Sao của tôi
+planet_market_star_code_closed: "⚠️ Mã Trời Sao của bạn đang tắt nên chưa ai có thể ghé thăm bạn. Hãy bật mã trong menu Mã Trời Sao của game, rồi làm mới tại đây."
+planet_market_share_star_code_desc: "**Muốn biết nên ghé thăm hành tinh nào?**\nChia sẻ Mã Trời Sao của bạn để xem Mã Trời Sao của người chơi khác. Khi đó, người dùng Hoyo Buddy trên máy chủ của bạn có thể dùng mã của bạn để ghé thăm hành tinh của bạn. Bạn có thể ngừng chia sẻ bất cứ lúc nào trong </settings>."
+collect_market_desc: "Đóng góp dữ liệu chợ\nDùng giá cây trồng và hàng trong tiệm của tài khoản này để giúp người chơi trên máy chủ của bạn tìm được giá tốt nhất và vật phẩm trong danh sách mong muốn. Cũng cần bật để nhận thông báo chợ của riêng bạn trong </reminders>. Tên và UID của bạn không bao giờ được hiển thị."
+share_star_code_desc: "Chia sẻ Mã Trời Sao\nHiển thị Mã Trời Sao bên cạnh giá cây trồng và vật phẩm trong tiệm của bạn, để người dùng Hoyo Buddy khác trên máy chủ của bạn có thể ghé thăm hành tinh của bạn để bán cây trồng và mua sắm. Chỉ hoạt động nếu bạn đóng góp dữ liệu chợ và Mã Trời Sao của bạn đang bật trong game."
+planet_market_crop_alerts_hint: "-# Dùng </reminders> để nhận tin nhắn khi cây trồng đạt mức giá bạn muốn"
+planet_market_wishlist_hint: "-# Dùng </reminders> để nhận tin nhắn khi vật phẩm bạn muốn có hàng"
+planet_alerts_title: Nhắc nhở Petit Planet
+planet_alerts_desc: "Nhận Tin nhắn Riêng về danh sách mong muốn trong tiệm, giá cây trồng và đăng nhập hàng ngày."
+planet_alerts_login_title: Nhắc nhở đăng nhập hàng ngày
+planet_alerts_login_desc: "Nhắc bạn trước giờ reset hàng ngày, chỉ khi hôm đó bạn chưa đăng nhập vào game."
+planet_alerts_hours_before: "{hours} tiếng trước giờ reset hàng ngày"
+planet_alerts_wishlist_title: Danh sách mong muốn trong tiệm
+planet_alerts_wishlist_desc: "Thông báo khi trang phục hoặc nội thất bạn muốn có hàng tại Tiệm Của Glenn. Bạn có thể thêm tối đa {limit} vật phẩm."
+planet_alerts_add_item: Thêm vật phẩm
+planet_alerts_pick_item: Chọn vật phẩm để thêm
+planet_alerts_remove_item: Xóa một vật phẩm
+planet_alerts_crops_title: Thông báo giá cây trồng
+planet_alerts_crops_desc: "Thông báo khi cây trồng đạt mức giá bạn đặt. Chợ Xanh thu mua 3 loại cây trồng cùng lúc và thay đổi hàng tuần."
+planet_alerts_crop_period_toggle: Nhắc tôi trước khi đổi cây trồng
+planet_alerts_set_target: Đặt giá mục tiêu cho cây trồng
+planet_alerts_target_price: Báo cho tôi khi giá từ mức này trở lên
+planet_alerts_target_price_desc: Nhập 0 để xóa thông báo
+planet_alerts_needs_collection: "⚠️ Thông báo danh sách mong muốn và cây trồng đang tạm dừng. Hãy bật \"Đóng góp dữ liệu chợ\" trong </settings> để nhận thông báo."
+planet_alerts_needs_star_code: "-# Thông báo chỉ áp dụng cho hành tinh của bạn. Hãy bật \"Chia sẻ Mã Trời Sao\" trong </settings> để nhận thêm thông báo, kèm Mã Trời Sao, về hành tinh của người dùng Hoyo Buddy khác trên máy chủ của bạn."
+planet_alerts_all_planets: "-# Thông báo áp dụng cho hành tinh của bạn và của những người dùng Hoyo Buddy khác trên máy chủ của bạn có chia sẻ Mã Trời Sao."
+planet_alert_own_planet: Hành tinh của bạn
+planet_alert_wishlist_title: Vật phẩm trong danh sách mong muốn của bạn đã có hàng!
+planet_alert_crops_title: Cây trồng đã đạt giá mục tiêu của bạn!
+planet_alert_crop_period_title: Các loại cây trồng bạn có thể bán sắp thay đổi!
+planet_alert_crop_period_desc: "Chợ Xanh sẽ đổi sang các loại cây trồng khác {time}. Hãy bán số cây trồng bạn đang có trước lúc đó."
+planet_alert_login_title: Hôm nay bạn chưa đăng nhập vào Petit Planet!
+planet_alert_login_desc: "Ngày mới bắt đầu {time}. Hãy đăng nhập trước lúc đó để không bỏ lỡ phần thưởng hôm nay, 3 Mỏ Neo Sao và Dấu Chân Hàng Ngày."
+planet_alert_login_error: "Nhắc nhở đăng nhập Petit Planet của bạn đã bị tắt do có lỗi xảy ra. Bạn có thể bật lại trong </reminders>."

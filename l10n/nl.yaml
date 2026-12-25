@@ -460,6 +460,7 @@ wind: Wind
 yatta_character_detail_page_label: Details
 yatta_character_eidolon_page_label: Eidolons
 yatta_character_embed_description: "{rarity}\nElement: {element}\nPath: {path}\nWereld: {world}\n"
+yatta_character_enhancement_toggle_label: Karakterversterking
 yatta_character_skill_aoe_weakness_break_field_value: "AoE: {aoe_weakness_break}"
 yatta_character_skill_energy_field_name: Energie
 yatta_character_skill_energy_generation_field_value: "Generatie: {energy_generation}"
@@ -817,7 +818,10 @@ dismissible_card_settings_v2: "Kaartinstellingen zijn vernieuwd om beter georgan
 mimo_lottery_info_hoyolab_decos: "...en {num} HoYoLAB-decoraties"
 zzz_deadly_assault: Deadly Assault
 challenge_command_assault_desc: Genereer Deadly Assault-kaart
-gi_mimo_start_desc: "Stel eerst het Traveling Mimo-evenement in op [HoYoLAB]({url})"
+zzz_annihilation_simulacrum: Annihilation Simulacrum
+challenge_command_annihilation_desc: Genereer Annihilation Simulacrum-kaart
+zzz_labyrinth: Enigma of the Labyrinth
+challenge_command_labyrinth_desc: Genereer Enigma of the Labyrinth-kaart
 mimo_auto_draw_button_label: Automatische prijstrekking
 mimo_auto_draw_desc: "Hoyo Buddy trekt prijzen voor je met je punten."
 mimo_auto_draw.always: Trekken wanneer mogelijk
@@ -917,6 +921,15 @@ layout_view_edited: "Interactieve componenten zijn uitgeschakeld om systeembronn
 mimo_title: Traveling Mimo-instellingen
 mimo_minimum_point_label: Minimale punten om te behouden
 mimo_minimum_point_desc: "Automatisch kopen en automatische prijstrekking laten je punten nooit onder deze waarde zakken."
+mimo_server.title: Regio
+mimo_server.desc: "Voor elk Traveling Mimo-seizoen moet een van je Genshin Impact-accounts worden gekozen. Hoyo Buddy kiest het account in deze regio als je er nog geen hebt gekozen op HoYoLAB. Als je maar één account hebt, hoef je dit niet in te stellen."
+mimo_server.not_selected: Niet geselecteerd
+mimo_server_not_selected_error: "Hoyo Buddy weet niet welk van je Genshin Impact-accounts moet worden gebruikt voor Traveling Mimo. Kies een regio in Traveling Mimo-instellingen via </settings>."
+mimo_no_server_account_error: "Je hebt geen Genshin Impact-account in de regio {server}. Kies een andere regio in Traveling Mimo-instellingen via </settings>."
+genshin_server.os_usa: Amerika
+genshin_server.os_euro: Europa
+genshin_server.os_asia: Azië
+genshin_server.os_cht: "TW, HK, MO"
 disable_all_button_label: Schakel alle meldingen uit
 apply_template_to_all_chars: Pas huidig sjabloon toe op alle personages
 apply_template_to_all_chars_desc: "Alle **toekomstige en huidige** personages zullen **{template}** gebruiken."
@@ -938,7 +951,7 @@ card_settings_character_param: Personage om de kaartinstellingen voor aan te pas
 disabled_label: Uitgeschakeld
 none: Geen
 fake_settings_button_label: Instellingen
-fake_settings_button_title: Instellingen zijn verplaatst!
+menu_command_hint: "Je kunt dit menu ook openen met {command}"
 captcha_not_showing_up: "CAPTCHA wordt niet weergegeven?"
 open_captcha_button_label: Klik om verificatie te starten
 captcha_verifying: Verifiëren...
@@ -1003,7 +1016,7 @@ auto_gacha_import_sponsor_perk_message: Automatische gacha-log-imports zijn een 
 multi_accompany_sponsor_perk_message: "Automatisch meer dan één karakter vergezellen is een sponsorvoordeel. Sponsors kunnen automatisch tot {limit} karakters per account vergezellen."
 card_settings_animated_image: Geanimeerde afbeelding
 card_settings_animated_image_desc: "Gebruik de geanimeerde kunst van het personage op de kaart. Alleen beschikbaar voor sponsors, voor personages met geanimeerde kunst, op sjabloon 1 voor GI en ZZZ en sjablonen 1 en 2 voor HSR. GI-kaarten gebruiken de geanimeerde kaartkunst uit Genius Invokation TCG. Gebruik </sponsor> voor meer informatie."
-reminders_command_description: "Configureer herinneringen voor real-time notities, farmen en web-evenementen"
+reminders_command_description: "Configureer herinneringen voor real-time notities, farmen, web-evenementen en Petit Planet"
 reminders_button_label: Herinneringen
 farm_reminder_title: Farmherinneringen
 web_events_reminder_title: Web-evenementherinneringen
@@ -1018,3 +1031,46 @@ diary_trailblaze_calendar: Trailblaze Calendar
 diary_stellar_jade: Sterrenjade
 diary_star_rail_pass: Star Rail Pass
 diary_stellar_jade_sources: Sterrenjadebronnen
+planet_market_cmd_desc: "Bekijk de prijzen op Petit Planets Starmigo Market en posts van andere spelers"
+planet_market_refresh_time: "Wordt {time} ververst"
+planet_market_highest_price_first: Hoogste prijs eerst
+planet_market_star_code_first: Posts met een Star Code eerst
+planet_market_best_prices: Beste prijzen
+planet_market_best_prices_desc: "Gewasprijzen van Hoyo Buddy-gebruikers op jouw server"
+planet_market_crop_prices: "Beste prijs op een bezoekbare planeet: {best}\nServergemiddelde: {average}\nJouw planeet: {own}\n-# Aantal getelde planeten: {players}"
+planet_market_pick_crop: "Kies hieronder een gewas om te zien op welke planeten je het kunt verkopen."
+planet_market_no_offers: "Nog niemand op jouw server deelt een Star Code voor dit gewas. Kom later nog eens kijken!"
+planet_market_share_star_code: Mijn Star Code delen
+planet_market_star_code_closed: "⚠️ Je Star Code is gesloten, dus niemand kan je nog bezoeken. Open hem in het Star Code-menu van de game en ververs daarna hier."
+planet_market_share_star_code_desc: "**Wil je weten welke planeten je kunt bezoeken?**\nDeel je Star Code om de Star Codes van andere spelers te zien. Hoyo Buddy-gebruikers op jouw server kunnen die van jou dan gebruiken om je planeet te bezoeken. Je kunt op elk moment stoppen met delen in </settings>."
+collect_market_desc: "Marktgegevens bijdragen\nGebruikt de gewasprijzen en winkelvoorraad van dit account om spelers op jouw server te helpen de beste prijzen en items van hun verlanglijst te vinden. Ook nodig voor je eigen marktmeldingen in </reminders>. Je naam en UID worden nooit getoond."
+share_star_code_desc: "Star Code delen\nToont je Star Code naast je gewasprijzen en winkelitems, zodat andere Hoyo Buddy-gebruikers op jouw server je planeet kunnen bezoeken om gewassen te verkopen en te winkelen. Werkt alleen als je marktgegevens bijdraagt en je Star Code in de game open is."
+planet_market_crop_alerts_hint: "-# Gebruik </reminders> om een bericht te ontvangen wanneer een gewas de gewenste prijs bereikt"
+planet_market_wishlist_hint: "-# Gebruik </reminders> om een bericht te ontvangen wanneer een gewenst item op voorraad is"
+planet_alerts_title: Petit Planet-herinneringen
+planet_alerts_desc: "Ontvang een Direct Message over je winkelverlanglijst, gewasprijzen en dagelijkse login."
+planet_alerts_login_title: Dagelijkse loginherinnering
+planet_alerts_login_desc: "Herinnert je vóór de dagelijkse reset, alleen als je die dag nog niet in de game hebt ingelogd."
+planet_alerts_hours_before: "{hours} uur voor de dagelijkse reset"
+planet_alerts_wishlist_title: Winkelverlanglijst
+planet_alerts_wishlist_desc: "Waarschuwt je wanneer kleding of meubels die je wilt op voorraad zijn bij Glenn's Goods. Je kunt maximaal {limit} items toevoegen."
+planet_alerts_add_item: Item toevoegen
+planet_alerts_pick_item: Kies het item om toe te voegen
+planet_alerts_remove_item: Een item verwijderen
+planet_alerts_crops_title: Gewasprijsmeldingen
+planet_alerts_crops_desc: "Waarschuwt je wanneer een gewas de prijs bereikt die je hebt ingesteld. Greenmarket koopt 3 gewassen tegelijk en wisselt ze wekelijks."
+planet_alerts_crop_period_toggle: Herinner me voordat de gewassen wisselen
+planet_alerts_set_target: Stel een richtprijs in voor een gewas
+planet_alerts_target_price: Waarschuw me bij deze prijs of hoger
+planet_alerts_target_price_desc: Voer 0 in om de melding te verwijderen
+planet_alerts_needs_collection: "⚠️ Verlanglijst- en gewasmeldingen zijn gepauzeerd. Zet \"Marktgegevens bijdragen\" aan in </settings> om ze te ontvangen."
+planet_alerts_needs_star_code: "-# Meldingen gelden alleen voor je eigen planeet. Zet \"Star Code delen\" aan in </settings> om ook meldingen, met Star Codes, te krijgen voor de planeten van andere Hoyo Buddy-gebruikers op jouw server."
+planet_alerts_all_planets: "-# Meldingen gelden voor jouw planeet en die van andere Hoyo Buddy-gebruikers op jouw server die hun Star Code delen."
+planet_alert_own_planet: Jouw planeet
+planet_alert_wishlist_title: Items van je verlanglijst zijn op voorraad!
+planet_alert_crops_title: Gewassen hebben je richtprijs bereikt!
+planet_alert_crop_period_title: De gewassen die je kunt verkopen gaan bijna wisselen!
+planet_alert_crop_period_desc: "Greenmarket wisselt {time} van gewassen. Verkoop vóór die tijd de gewassen die je nog hebt."
+planet_alert_login_title: Je hebt vandaag nog niet ingelogd in Petit Planet!
+planet_alert_login_desc: "De dagelijkse reset is {time}. Log vóór die tijd in, zodat je de beloningen van vandaag, 3 Star Anchors en Daily Footprints niet misloopt."
+planet_alert_login_error: "Je Petit Planet-loginherinnering is uitgeschakeld vanwege een fout. Je kunt deze weer inschakelen in </reminders>."

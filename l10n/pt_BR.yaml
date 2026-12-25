@@ -458,6 +458,7 @@ wind: Vento
 yatta_character_detail_page_label: Detalhes
 yatta_character_eidolon_page_label: Eidolons
 yatta_character_embed_description: "{rarity}\nElemento: {element}\nCaminho: {path}\nMundo: {world}\n"
+yatta_character_enhancement_toggle_label: Fortalecimento de personagem
 yatta_character_skill_aoe_weakness_break_field_value: "AdE: {aoe_weakness_break}"
 yatta_character_skill_energy_field_name: Energia
 yatta_character_skill_energy_generation_field_value: "Geração: {energy_generation}"
@@ -815,7 +816,10 @@ dismissible_card_settings_v2: "As configurações de card foram reformuladas par
 mimo_lottery_info_hoyolab_decos: "...e {num} decorações do HoYoLAB"
 zzz_deadly_assault: Assalto Mortal
 challenge_command_assault_desc: Gerar card de Assalto Mortal
-gi_mimo_start_desc: "Por favor, configure primeiro o evento Mimo Viajante no [HoYoLAB]({url})"
+zzz_annihilation_simulacrum: Simulacro da Aniquilação
+challenge_command_annihilation_desc: Gerar card do Simulacro da Aniquilação
+zzz_labyrinth: Enigma do Labirinto
+challenge_command_labyrinth_desc: Gerar card do Enigma do Labirinto
 mimo_auto_draw_button_label: Sorteio automático de prêmios
 mimo_auto_draw_desc: "O Hoyo Buddy sorteará prêmios para você com seus pontos."
 mimo_auto_draw.always: Participar sempre que possível
@@ -915,6 +919,15 @@ layout_view_edited: "Os componentes interativos foram desabilitados para economi
 mimo_title: Configurações do Traveling Mimo
 mimo_minimum_point_label: Pontos mínimos para manter
 mimo_minimum_point_desc: "A compra automática e o sorteio automático de prêmios nunca vão deixar seus pontos abaixo deste valor."
+mimo_server.title: Região
+mimo_server.desc: "Em cada temporada do Traveling Mimo, é preciso escolher uma das suas contas de Genshin Impact. O Hoyo Buddy escolherá a conta desta região se você ainda não tiver escolhido uma no HoYoLAB. Se você só tem uma conta, não precisa configurar isso."
+mimo_server.not_selected: Não selecionada
+mimo_server_not_selected_error: "O Hoyo Buddy não sabe qual das suas contas de Genshin Impact usar no Traveling Mimo. Escolha uma região em Configurações do Traveling Mimo usando </settings>."
+mimo_no_server_account_error: "Você não tem uma conta de Genshin Impact na região {server}. Escolha outra região em Configurações do Traveling Mimo usando </settings>."
+genshin_server.os_usa: América
+genshin_server.os_euro: Europa
+genshin_server.os_asia: Ásia
+genshin_server.os_cht: "TW, HK, MO"
 disable_all_button_label: Desabilitar todas as notificações
 apply_template_to_all_chars: Aplicar template atual a todos os personagens
 apply_template_to_all_chars_desc: "Todos os personagens **futuros e atuais** usarão **{template}**."
@@ -936,7 +949,7 @@ card_settings_character_param: Personagem para modificar as configurações do c
 disabled_label: Desabilitado
 none: Nenhum
 fake_settings_button_label: Configurações
-fake_settings_button_title: As configurações foram movidas!
+menu_command_hint: "Você também pode abrir este menu com {command}"
 captcha_not_showing_up: "CAPTCHA não está aparecendo?"
 open_captcha_button_label: Clique para iniciar a verificação
 captcha_verifying: Verificando...
@@ -1001,7 +1014,7 @@ auto_gacha_import_sponsor_perk_message: A importação automática de logs de ga
 multi_accompany_sponsor_perk_message: "Acompanhar automaticamente mais de um personagem é um benefício de patrocinador. Patrocinadores podem acompanhar automaticamente até {limit} personagens por conta."
 card_settings_animated_image: Imagem animada
 card_settings_animated_image_desc: "Usa a arte animada do personagem no card. Disponível apenas para patrocinadores, em personagens com arte animada, no Template 1 para GI e ZZZ e nos Templates 1 e 2 para HSR. Os cards de GI usam a arte animada das cartas do Chamado Sagrado dos Sete. Use </sponsor> para saber mais."
-reminders_command_description: "Configure lembretes de notas em tempo real, de farm e de eventos web"
+reminders_command_description: "Configure lembretes de notas em tempo real, farm, eventos web e Petit Planet"
 reminders_button_label: Lembretes
 farm_reminder_title: Lembretes de Farm
 web_events_reminder_title: Lembretes de Eventos Web
@@ -1016,3 +1029,46 @@ diary_trailblaze_calendar: Calendário de Desbravamento
 diary_stellar_jade: Jade Estelar
 diary_star_rail_pass: Passe de Star Rail
 diary_stellar_jade_sources: Fontes de Jade Estelar
+planet_market_cmd_desc: "Veja os preços e as publicações da Feira da Amizade Estelar do Petit Planet"
+planet_market_refresh_time: "Atualiza {time}"
+planet_market_highest_price_first: Maior preço primeiro
+planet_market_star_code_first: Publicações com Código Estelar primeiro
+planet_market_best_prices: Melhores preços
+planet_market_best_prices_desc: "Preços das plantações dos usuários do Hoyo Buddy no seu servidor"
+planet_market_crop_prices: "Melhor preço em um planeta visitável: {best}\nMédia do servidor: {average}\nSeu planeta: {own}\n-# Planetas contabilizados: {players}"
+planet_market_pick_crop: "Escolha uma plantação abaixo para ver em quais planetas vendê-la."
+planet_market_no_offers: "Ninguém no seu servidor está compartilhando o Código Estelar para esta plantação ainda. Volte mais tarde!"
+planet_market_share_star_code: Compartilhar meu Código Estelar
+planet_market_star_code_closed: "⚠️ Seu Código Estelar não está ativado, então ninguém pode visitar você ainda. Ative-o no menu de Código Estelar do jogo e depois atualize aqui."
+planet_market_share_star_code_desc: "**Quer saber quais planetas visitar?**\nCompartilhe seu Código Estelar para ver os Códigos Estelares de outros jogadores. Os usuários do Hoyo Buddy no seu servidor poderão usar o seu para visitar seu planeta. Você pode parar de compartilhar quando quiser em </settings>."
+collect_market_desc: "Contribuir com dados da feira\nUsa os preços das plantações e o estoque da loja desta conta para ajudar jogadores do seu servidor a encontrar os melhores preços e os itens da lista de desejos. Também é necessário para os seus próprios alertas da feira em </reminders>. Seu nome e UID nunca são exibidos."
+share_star_code_desc: "Compartilhar Código Estelar\nMostra seu Código Estelar ao lado dos seus preços de plantações e itens da loja, para que outros usuários do Hoyo Buddy no seu servidor possam visitar seu planeta para vender plantações e fazer compras. Só funciona se você contribuir com dados da feira e seu Código Estelar estiver ativado no jogo."
+planet_market_crop_alerts_hint: "-# Use </reminders> para receber uma mensagem quando uma plantação atingir o preço que você quer"
+planet_market_wishlist_hint: "-# Use </reminders> para receber uma mensagem quando um item que você quer estiver em estoque"
+planet_alerts_title: Lembretes do Petit Planet
+planet_alerts_desc: "Receba uma Mensagem Direta sobre sua lista de desejos da loja, preços das plantações e login diário."
+planet_alerts_login_title: Lembrete de login diário
+planet_alerts_login_desc: "Lembra você antes do reset diário, só se você ainda não tiver entrado no jogo naquele dia."
+planet_alerts_hours_before: "{hours} hora(s) antes do reset diário"
+planet_alerts_wishlist_title: Lista de desejos da loja
+planet_alerts_wishlist_desc: "Avisa quando roupas ou móveis que você quer estão em estoque na Loja do Glenn. Você pode adicionar até {limit} itens."
+planet_alerts_add_item: Adicionar item
+planet_alerts_pick_item: Escolha o item para adicionar
+planet_alerts_remove_item: Remover um item
+planet_alerts_crops_title: Alertas de preço das plantações
+planet_alerts_crops_desc: "Avisa quando uma plantação atinge o preço que você definiu. A Feira Verde compra 3 tipos de plantação por vez e os troca toda semana."
+planet_alerts_crop_period_toggle: Lembrar antes da troca de plantações
+planet_alerts_set_target: Defina um preço-alvo para uma plantação
+planet_alerts_target_price: Avisar a partir deste preço
+planet_alerts_target_price_desc: Digite 0 para remover o alerta
+planet_alerts_needs_collection: "⚠️ Os alertas de lista de desejos e de plantações estão pausados. Ative \"Contribuir com dados da feira\" em </settings> para recebê-los."
+planet_alerts_needs_star_code: "-# Os alertas cobrem apenas o seu próprio planeta. Ative \"Compartilhar Código Estelar\" em </settings> para também receber alertas, com Códigos Estelares, dos planetas de outros usuários do Hoyo Buddy no seu servidor."
+planet_alerts_all_planets: "-# Os alertas cobrem o seu planeta e os de outros usuários do Hoyo Buddy no seu servidor que compartilham o Código Estelar."
+planet_alert_own_planet: Seu planeta
+planet_alert_wishlist_title: Itens da sua lista de desejos estão em estoque!
+planet_alert_crops_title: Plantações atingiram seu preço-alvo!
+planet_alert_crop_period_title: As plantações que você pode vender estão prestes a mudar!
+planet_alert_crop_period_desc: "A Feira Verde troca de plantações {time}. Venda as que você tem antes disso."
+planet_alert_login_title: Você ainda não entrou no Petit Planet hoje!
+planet_alert_login_desc: "O dia reseta {time}. Entre antes disso para não perder as recompensas de hoje, 3 Âncoras Estelares e as Pegadas Diárias."
+planet_alert_login_error: "Seu lembrete de login do Petit Planet foi desativado devido a um erro. Você pode reativá-lo em </reminders>."

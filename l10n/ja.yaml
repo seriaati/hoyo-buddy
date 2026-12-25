@@ -458,6 +458,7 @@ wind: 風 (HI3)
 yatta_character_detail_page_label: 詳細
 yatta_character_eidolon_page_label: 星魂
 yatta_character_embed_description: "{rarity}\n属性：{element}\n運命：{path}\n世界：{world}\n"
+yatta_character_enhancement_toggle_label: キャラクター強化
 yatta_character_skill_aoe_weakness_break_field_value: "範囲靭性削り：{aoe_weakness_break}"
 yatta_character_skill_energy_field_name: EP
 yatta_character_skill_energy_generation_field_value: "回復量：{energy_generation}"
@@ -815,7 +816,10 @@ dismissible_card_settings_v2: "カード設定が整理され、使いやすく�
 mimo_lottery_info_hoyolab_decos: "...と {num} 個のHoYoLABデコレーション"
 zzz_deadly_assault: デッドリーアサルト
 challenge_command_assault_desc: デッドリーアサルトカードを生成します
-gi_mimo_start_desc: "まず [HoYoLAB]({url}) で旅するミモイベントを設定してください"
+zzz_annihilation_simulacrum: 仮想殲滅作戦
+challenge_command_annihilation_desc: 仮想殲滅作戦カードを生成します
+zzz_labyrinth: 迷い路の謎
+challenge_command_labyrinth_desc: 迷い路の謎カードを生成します
 mimo_auto_draw_button_label: 自動抽選
 mimo_auto_draw_desc: "Hoyo Buddyがあなたのポイントを使って抽選します。"
 mimo_auto_draw.always: 可能な限り抽選する
@@ -915,6 +919,15 @@ layout_view_edited: "システムリソースを節約するためにインタ�
 mimo_title: 旅するミモ設定
 mimo_minimum_point_label: 保持する最小ポイント
 mimo_minimum_point_desc: "自動購入と自動抽選で、ポイントがこの値を下回ることはありません。"
+mimo_server.title: 地域
+mimo_server.desc: "旅するミモでは、シーズンごとに原神のアカウントを1つ選ぶ必要があります。HoYoLABでまだ選択していない場合は、Hoyo Buddyがこの地域のアカウントを選択します。アカウントが1つだけの場合、この設定は不要です。"
+mimo_server.not_selected: 未選択
+mimo_server_not_selected_error: "旅するミモで使用する原神のアカウントが決まっていません。</settings> の「旅するミモ設定」で地域を選択してください。"
+mimo_no_server_account_error: "{server}地域に原神のアカウントがありません。</settings> の「旅するミモ設定」で別の地域を選択してください。"
+genshin_server.os_usa: アメリカ
+genshin_server.os_euro: ヨーロッパ
+genshin_server.os_asia: アジア
+genshin_server.os_cht: "TW, HK, MO"
 disable_all_button_label: すべての通知を無効にする
 apply_template_to_all_chars: 現在のテンプレートをすべてのキャラクターに適用
 apply_template_to_all_chars_desc: "すべての**将来および現在の**キャラクターが**{template}**を使用します。"
@@ -936,7 +949,7 @@ card_settings_character_param: カード設定を変更するキャラクター
 disabled_label: 無効
 none: なし
 fake_settings_button_label: 設定
-fake_settings_button_title: 設定が移動しました！
+menu_command_hint: "このメニューは {command} でも開けます"
 captcha_not_showing_up: "CAPTCHAが表示されませんか？"
 open_captcha_button_label: クリックして認証を開始
 captcha_verifying: 認証中...
@@ -1001,7 +1014,7 @@ auto_gacha_import_sponsor_perk_message: ガチャ履歴の自動インポート�
 multi_accompany_sponsor_perk_message: "複数のキャラクターへの自動同行はスポンサー特典です。スポンサーはアカウントごとに最大{limit}人のキャラクターに自動同行できます。"
 card_settings_animated_image: アニメーション画像
 card_settings_animated_image_desc: "キャラクターのアニメーションアートをカードに使用します。スポンサー限定で、アニメーションアートがあるキャラクターのみ対象です。原神とZZZはテンプレート1、HSRはテンプレート1と2で利用できます。原神のカードには七聖召喚のアニメーションカードイラストを使用します。詳しくは </sponsor> で確認してください。"
-reminders_command_description: "リアルタイムノート、育成、ウェブイベントのリマインダーを設定します"
+reminders_command_description: "リアルタイムノート、育成、ウェブイベント、プチプラネットのリマインダーを設定します"
 reminders_button_label: リマインダー
 farm_reminder_title: 育成リマインダー
 web_events_reminder_title: ウェブイベントリマインダー
@@ -1016,3 +1029,46 @@ diary_trailblaze_calendar: 開拓歴
 diary_stellar_jade: 星玉
 diary_star_rail_pass: 星軌チケット
 diary_stellar_jade_sources: 星玉収入源
+planet_market_cmd_desc: "プチプラネットの星トモ市場の価格と、ほかのプレイヤーの投稿を表示します"
+planet_market_refresh_time: "{time}に更新"
+planet_market_highest_price_first: 価格が高い順
+planet_market_star_code_first: 星空コード付きの投稿を優先
+planet_market_best_prices: 最高値
+planet_market_best_prices_desc: "同じサーバーのHoyo Buddyユーザーの作物価格"
+planet_market_crop_prices: "訪問できる星の最高値：{best}\nサーバー平均：{average}\n自分の星：{own}\n-# 集計した星の数：{players}"
+planet_market_pick_crop: "下から作物を選ぶと、どの星で売れるかを確認できます。"
+planet_market_no_offers: "この作物を売れる星の星空コードを共有している人は、同じサーバーにまだいません。また後で確認してください！"
+planet_market_share_star_code: 自分の星空コードを共有
+planet_market_star_code_closed: "⚠️ 星空コードが開放されていないため、まだ誰も訪問できません。ゲーム内の星空コードメニューで開放してから、ここで更新してください。"
+planet_market_share_star_code_desc: "**どの星を訪問すればいいか知りたいですか？**\n自分の星空コードを共有すると、ほかのプレイヤーの星空コードが表示されます。同じサーバーのHoyo Buddyユーザーも、あなたのコードを使って星を訪問できるようになります。共有は </settings> でいつでも停止できます。"
+collect_market_desc: "市場データを提供\nこのアカウントの作物価格とショップの在庫を、同じサーバーのプレイヤーが高値やほしいものを見つけるために役立てます。</reminders> で自分の市場アラートを受け取るためにも必要です。名前とUIDが表示されることはありません。"
+share_star_code_desc: "星空コードを共有\n作物価格とショップのアイテムの横に星空コードを表示し、同じサーバーのほかのHoyo Buddyユーザーが作物の売却や買い物のためにあなたの星を訪問できるようにします。市場データを提供していて、ゲーム内で星空コードを開放している場合のみ有効です。"
+planet_market_crop_alerts_hint: "-# </reminders> で、作物が希望の価格になったときに通知を受け取れます"
+planet_market_wishlist_hint: "-# </reminders> で、ほしいアイテムが入荷したときに通知を受け取れます"
+planet_alerts_title: プチプラネットリマインダー
+planet_alerts_desc: "ショップのほしいものリスト、作物価格、デイリーログインについてダイレクトメッセージで通知します。"
+planet_alerts_login_title: デイリーログインリマインダー
+planet_alerts_login_desc: "その日まだゲームにログインしていない場合のみ、デイリーリセットの前に通知します。"
+planet_alerts_hours_before: "デイリーリセットの{hours}時間前"
+planet_alerts_wishlist_title: ショップのほしいものリスト
+planet_alerts_wishlist_desc: "ほしい服や家具がグレンマートに入荷したときに通知します。最大{limit}個まで追加できます。"
+planet_alerts_add_item: アイテムを追加
+planet_alerts_pick_item: 追加するアイテムを選択
+planet_alerts_remove_item: アイテムを削除
+planet_alerts_crops_title: 作物価格アラート
+planet_alerts_crops_desc: "作物が設定した価格に達したときに通知します。青果市が一度に買い取る作物は3種類で、毎週入れ替わります。"
+planet_alerts_crop_period_toggle: 作物が入れ替わる前に通知
+planet_alerts_set_target: 作物の目標価格を設定
+planet_alerts_target_price: この価格以上になったら通知
+planet_alerts_target_price_desc: 0を入力するとアラートを削除します
+planet_alerts_needs_collection: "⚠️ ほしいものリストと作物のアラートは一時停止中です。受け取るには、</settings> で「市場データを提供」をオンにしてください。"
+planet_alerts_needs_star_code: "-# アラートの対象は自分の星のみです。</settings> で「星空コードを共有」をオンにすると、同じサーバーのほかのHoyo Buddyユーザーの星についても、星空コード付きでアラートを受け取れます。"
+planet_alerts_all_planets: "-# アラートの対象は、自分の星と、星空コードを共有している同じサーバーのほかのHoyo Buddyユーザーの星です。"
+planet_alert_own_planet: 自分の星
+planet_alert_wishlist_title: ほしいものリストのアイテムが入荷しました！
+planet_alert_crops_title: 作物が目標価格に達しました！
+planet_alert_crop_period_title: 売れる作物がまもなく入れ替わります！
+planet_alert_crop_period_desc: "青果市の買取作物は{time}に入れ替わります。手持ちの作物はそれまでに売りましょう。"
+planet_alert_login_title: 今日はまだプチプラネットにログインしていません！
+planet_alert_login_desc: "{time}にデイリーリセットされます。今日の報酬、スターアンカー3個、デイリートレイルを逃さないよう、それまでにログインしましょう。"
+planet_alert_login_error: "エラーが発生したため、プチプラネットのログインリマインダーをオフにしました。</reminders> で再度オンにできます。"

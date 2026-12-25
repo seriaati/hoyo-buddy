@@ -460,6 +460,7 @@ wind: 风
 yatta_character_detail_page_label: 详情
 yatta_character_eidolon_page_label: 星魂
 yatta_character_embed_description: "{rarity}\n元素：{element}\n命途：{path}\n世界：{world}\n"
+yatta_character_enhancement_toggle_label: 角色强化
 yatta_character_skill_aoe_weakness_break_field_value: "群体：{aoe_weakness_break}"
 yatta_character_skill_energy_field_name: 能量
 yatta_character_skill_energy_generation_field_value: "产生：{energy_generation}"
@@ -817,7 +818,10 @@ dismissible_card_settings_v2: "卡片设置已经进行了重新设计，变得�
 mimo_lottery_info_hoyolab_decos: "…以及 {num} 个 HoYoLAB 装饰"
 zzz_deadly_assault: 危局强袭战
 challenge_command_assault_desc: 生成危局强袭战卡片
-gi_mimo_start_desc: "请先于 [HoYoLAB]({url}) 将旅行 Mimo 活动设置完成"
+zzz_annihilation_simulacrum: 拟境湮灭战
+challenge_command_annihilation_desc: 生成拟境湮灭战卡片
+zzz_labyrinth: 迷宫诡域
+challenge_command_labyrinth_desc: 生成迷宫诡域卡片
 mimo_auto_draw_button_label: 自动抽奖
 mimo_auto_draw_desc: "Hoyo Buddy 会用你的积分帮你抽奖。"
 mimo_auto_draw.always: 有积分就抽奖
@@ -917,6 +921,15 @@ layout_view_edited: "为了节省系统资源，交互组件已被禁用，如�
 mimo_title: 旅行Mimo设置
 mimo_minimum_point_label: 最低保留积分
 mimo_minimum_point_desc: "自动购买和自动抽奖都不会让你的积分低于此值。"
+mimo_server.title: 服务器
+mimo_server.desc: "每期旅行 Mimo 活动都需要选定一个原神账号。如果你还没有在 HoYoLAB 上选择，Hoyo Buddy 会选用你在该服务器的账号。如果你只有一个账号，则无需设置。"
+mimo_server.not_selected: 未选择
+mimo_server_not_selected_error: "Hoyo Buddy 不知道该用你的哪个原神账号参加旅行 Mimo 活动。请使用 </settings> 在旅行 Mimo 设置中选择服务器。"
+mimo_no_server_account_error: "你在{server}没有原神账号。请使用 </settings> 在旅行 Mimo 设置中选择其他服务器。"
+genshin_server.os_usa: 美服
+genshin_server.os_euro: 欧服
+genshin_server.os_asia: 亚服
+genshin_server.os_cht: "港澳台服"
 disable_all_button_label: 禁用所有通知
 apply_template_to_all_chars: 将当前模板应用于所有角色
 apply_template_to_all_chars_desc: "所有**未来和当前**角色将使用**{template}**。"
@@ -938,7 +951,7 @@ card_settings_character_param: 用于修改卡片设置的角色
 disabled_label: 已禁用
 none: 无
 fake_settings_button_label: 设置
-fake_settings_button_title: 设置搬家啦！
+menu_command_hint: "你也可以使用 {command} 打开此菜单"
 captcha_not_showing_up: "CAPTCHA没有显示？"
 open_captcha_button_label: 点击开始验证
 captcha_verifying: 验证中...
@@ -1003,7 +1016,7 @@ auto_gacha_import_sponsor_perk_message: 自动导入抽卡记录是赞助者福�
 multi_accompany_sponsor_perk_message: "自动陪伴多个角色是赞助者福利。赞助者每个账号最多可自动陪伴 {limit} 个角色。"
 card_settings_animated_image: 动态图片
 card_settings_animated_image_desc: "在卡片上使用角色的动态立绘。仅赞助者可用，且仅适用于有动态立绘的角色：原神和绝区零支持样式 1，星穹铁道支持样式 1 和 2。原神卡片使用七圣召唤的动态卡面。使用 </sponsor> 了解详情。"
-reminders_command_description: "设置实时便笺、刷本和网页活动提醒"
+reminders_command_description: "设置实时便笺、刷本、网页活动和星布谷地提醒"
 reminders_button_label: 提醒
 farm_reminder_title: 刷本提醒
 web_events_reminder_title: 网页活动提醒
@@ -1018,3 +1031,46 @@ diary_trailblaze_calendar: 开拓历
 diary_stellar_jade: 星琼
 diary_star_rail_pass: 星轨通票
 diary_stellar_jade_sources: 星琼来源
+planet_market_cmd_desc: "查看星布谷地好星友市集的价格和其他玩家的分享"
+planet_market_refresh_time: "{time}刷新"
+planet_market_highest_price_first: 价格从高到低
+planet_market_star_code_first: 有星空码的分享优先
+planet_market_best_prices: 最佳价格
+planet_market_best_prices_desc: "同服 Hoyo Buddy 用户的作物价格"
+planet_market_crop_prices: "可拜访星球的最高价：{best}\n全服平均价：{average}\n你的星球：{own}\n-# 统计星球数：{players}"
+planet_market_pick_crop: "在下方选择一种作物，看看可以去哪些星球出售。"
+planet_market_no_offers: "目前同服还没有人为这种作物分享星空码，晚点再来看看吧！"
+planet_market_share_star_code: 分享我的星空码
+planet_market_star_code_closed: "⚠️ 你的星空码未开启，其他人暂时无法拜访你。请在游戏的星空码菜单中开启，然后回到这里刷新。"
+planet_market_share_star_code_desc: "**想知道可以拜访哪些星球吗？**\n分享你的星空码，即可查看其他玩家的星空码。之后，同服的 Hoyo Buddy 用户也可以用你的星空码拜访你的星球。你可以随时在 </settings> 中停止分享。"
+collect_market_desc: "贡献市集数据\n使用此账号的作物价格和商店库存，帮助同服玩家找到最佳价格和心愿单物品。你自己要在 </reminders> 中使用市集提醒，也需要开启此项。你的名字和 UID 绝不会显示。"
+share_star_code_desc: "分享星空码\n在你的作物价格和商店物品旁显示星空码，让同服的其他 Hoyo Buddy 用户可以拜访你的星球出售作物和购物。仅在你贡献市集数据，并在游戏中开启星空码时有效。"
+planet_market_crop_alerts_hint: "-# 使用 </reminders>，在作物达到理想价格时收到消息"
+planet_market_wishlist_hint: "-# 使用 </reminders>，在想要的物品有货时收到消息"
+planet_alerts_title: 星布谷地提醒
+planet_alerts_desc: "通过私信接收商店心愿单、作物价格和每日登录提醒。"
+planet_alerts_login_title: 每日登录提醒
+planet_alerts_login_desc: "在每日重置前提醒你，仅在你当天还没登录游戏时发送。"
+planet_alerts_hours_before: "每日重置前 {hours} 小时"
+planet_alerts_wishlist_title: 商店心愿单
+planet_alerts_wishlist_desc: "当你想要的服饰或家具在格连商店有货时提醒你。最多可添加 {limit} 件物品。"
+planet_alerts_add_item: 添加物品
+planet_alerts_pick_item: 选择要添加的物品
+planet_alerts_remove_item: 移除物品
+planet_alerts_crops_title: 作物价格提醒
+planet_alerts_crops_desc: "当作物达到你设定的价格时提醒你。菜市每次收购 3 种作物，每周更换。"
+planet_alerts_crop_period_toggle: 作物更换前提醒我
+planet_alerts_set_target: 为作物设置目标价格
+planet_alerts_target_price: 达到或高于此价格时提醒我
+planet_alerts_target_price_desc: 输入 0 可移除提醒
+planet_alerts_needs_collection: "⚠️ 心愿单和作物提醒已暂停。请在 </settings> 中开启“贡献市集数据”以接收提醒。"
+planet_alerts_needs_star_code: "-# 提醒仅涵盖你自己的星球。在 </settings> 中开启“分享星空码”后，还能收到同服其他 Hoyo Buddy 用户星球的提醒，并附上星空码。"
+planet_alerts_all_planets: "-# 提醒涵盖你的星球，以及同服其他分享了星空码的 Hoyo Buddy 用户的星球。"
+planet_alert_own_planet: 你的星球
+planet_alert_wishlist_title: 你心愿单中的物品有货了！
+planet_alert_crops_title: 作物达到你的目标价格了！
+planet_alert_crop_period_title: 菜市收购的作物即将更换！
+planet_alert_crop_period_desc: "菜市将在{time}更换收购的作物。请在那之前卖掉你手上的作物。"
+planet_alert_login_title: 你今天还没登录星布谷地！
+planet_alert_login_desc: "每日重置时间：{time}。记得在那之前登录，别错过今天的奖励、3 个星锚和每日足迹。"
+planet_alert_login_error: "由于发生错误，你的星布谷地登录提醒已关闭。你可以在 </reminders> 中重新开启。"

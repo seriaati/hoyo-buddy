@@ -460,6 +460,7 @@ wind: 바람
 yatta_character_detail_page_label: 상세 정보
 yatta_character_eidolon_page_label: 성혼
 yatta_character_embed_description: "{rarity}\n속성: {element}\n운명: {path}\n세계: {world}\n"
+yatta_character_enhancement_toggle_label: 캐릭터 강화
 yatta_character_skill_aoe_weakness_break_field_value: "광역 약점 격파: {aoe_weakness_break}"
 yatta_character_skill_energy_field_name: 에너지
 yatta_character_skill_energy_generation_field_value: "생성: {energy_generation}"
@@ -817,7 +818,10 @@ dismissible_card_settings_v2: "기록 카드 설정 인터페이스가 더욱 �
 mimo_lottery_info_hoyolab_decos: "...및 {num}종의 HoYoLAB 전용 장식 아이템"
 zzz_deadly_assault: 치명적 강습
 challenge_command_assault_desc: "[치명적 강습] 기록 카드 생성"
-gi_mimo_start_desc: "먼저 [HoYoLAB]({url})에 접속하여 「Mimo의 여행」 이벤트 설정을 완료해 주시기 바랍니다."
+zzz_annihilation_simulacrum: 모의 세계 섬멸전
+challenge_command_annihilation_desc: 모의 세계 섬멸전 카드 생성
+zzz_labyrinth: 기이한 미궁
+challenge_command_labyrinth_desc: 기이한 미궁 카드 생성
 mimo_auto_draw_button_label: 이벤트 자동 응모
 mimo_auto_draw_desc: "호요 버디가 보유 포인트로 이벤트 응모를 대신 진행합니다."
 mimo_auto_draw.always: 가능할 때마다 응모
@@ -917,6 +921,15 @@ layout_view_edited: "시스템 리소스를 절약하기 위해 **버튼과 선�
 mimo_title: Mimo의 여행 설정
 mimo_minimum_point_label: 등급 유지 최소 포인트
 mimo_minimum_point_desc: "자동 구매와 이벤트 자동 응모는 보유 포인트가 이 값 미만이 되도록 사용하지 않습니다."
+mimo_server.title: 지역
+mimo_server.desc: "Mimo의 여행은 시즌마다 원신 계정을 하나 선택해야 합니다. HoYoLAB에서 아직 선택하지 않았다면 호요 버디가 이 지역의 계정을 선택합니다. 계정이 하나뿐이라면 설정하지 않아도 됩니다."
+mimo_server.not_selected: 선택 안 함
+mimo_server_not_selected_error: "Mimo의 여행에 어떤 원신 계정을 사용해야 할지 알 수 없습니다. </settings>의 Mimo의 여행 설정에서 지역을 선택해 주세요."
+mimo_no_server_account_error: "{server} 지역에 원신 계정이 없습니다. </settings>의 Mimo의 여행 설정에서 다른 지역을 선택해 주세요."
+genshin_server.os_usa: 아메리카
+genshin_server.os_euro: 유럽
+genshin_server.os_asia: 아시아
+genshin_server.os_cht: "TW, HK, MO"
 disable_all_button_label: 모든알림 비활성화
 apply_template_to_all_chars: 전체 캐릭터에 현재 템플릿 일괄 적용
 apply_template_to_all_chars_desc: "현재 및 향후 추가되는 모든 캐릭터에 {template} 템플릿이 적용됩니다."
@@ -938,7 +951,7 @@ card_settings_character_param: 설정 변경 대상 캐릭터 선택
 disabled_label: 비활성화
 none: 지정안함
 fake_settings_button_label: 설정
-fake_settings_button_title: 설정 위치 변경 안내
+menu_command_hint: "{command} 명령어로도 이 메뉴를 열 수 있습니다"
 captcha_not_showing_up: "CAPTCHA가 나오지 않나요?"
 open_captcha_button_label: 클릭하여 본인 인증 진행
 captcha_verifying: 인증중...
@@ -1003,7 +1016,7 @@ auto_gacha_import_sponsor_perk_message: 가챠 기록 자동 가져오기는 후
 multi_accompany_sponsor_perk_message: "여러 캐릭터와의 자동 동행은 후원자 혜택입니다. 후원자는 계정당 최대 {limit}명의 캐릭터와 자동으로 동행할 수 있습니다."
 card_settings_animated_image: 움직이는 이미지
 card_settings_animated_image_desc: "카드에 캐릭터의 움직이는 일러스트를 사용합니다. 움직이는 일러스트가 있는 캐릭터에 한해 후원자만 사용할 수 있으며, 원신과 젠레스 존 제로는 템플릿 1, 붕괴: 스타레일은 템플릿 1과 2에서 지원됩니다. 원신 카드에는 일곱 성인의 소환 카드의 움직이는 일러스트를 사용합니다. 자세한 내용은 </sponsor>에서 확인하세요."
-reminders_command_description: "실시간 기록, 파밍, 웹 이벤트 알림 설정"
+reminders_command_description: "실시간 노트, 파밍, 웹 이벤트, 쁘띠플래닛 알림 설정"
 reminders_button_label: 알림
 farm_reminder_title: 파밍 알림
 web_events_reminder_title: 웹 이벤트 알림
@@ -1018,3 +1031,46 @@ diary_trailblaze_calendar: 개척력
 diary_stellar_jade: 성옥
 diary_star_rail_pass: 별의 궤도 티켓
 diary_stellar_jade_sources: 성옥 수입 구성
+planet_market_cmd_desc: "쁘띠플래닛 별친구 장터의 시세와 다른 플레이어의 게시물 보기"
+planet_market_refresh_time: "{time} 갱신"
+planet_market_highest_price_first: 높은 가격순
+planet_market_star_code_first: 별하늘 코드가 있는 게시물 우선
+planet_market_best_prices: 최고 시세
+planet_market_best_prices_desc: "같은 서버 Hoyo Buddy 사용자의 작물 시세"
+planet_market_crop_prices: "방문 가능한 플래닛의 최고가: {best}\n서버 평균: {average}\n내 플래닛: {own}\n-# 집계된 플래닛 수: {players}"
+planet_market_pick_crop: "아래에서 작물을 선택하면 어느 플래닛에서 팔 수 있는지 확인할 수 있습니다."
+planet_market_no_offers: "아직 같은 서버에서 이 작물을 팔 수 있는 플래닛의 별하늘 코드를 공유한 사람이 없습니다. 나중에 다시 확인해 주세요!"
+planet_market_share_star_code: 내 별하늘 코드 공유
+planet_market_star_code_closed: "⚠️ 별하늘 코드가 닫혀 있어 아직 아무도 방문할 수 없습니다. 게임의 별하늘 코드 메뉴에서 개방한 뒤 여기서 새로고침해 주세요."
+planet_market_share_star_code_desc: "**어느 플래닛을 방문하면 좋을지 알고 싶으신가요?**\n별하늘 코드를 공유하면 다른 플레이어의 별하늘 코드를 볼 수 있습니다. 같은 서버의 Hoyo Buddy 사용자도 공유된 코드로 내 플래닛을 방문할 수 있게 됩니다. 공유는 </settings>에서 언제든지 중지할 수 있습니다."
+collect_market_desc: "장터 데이터 제공\n이 계정의 작물 시세와 상점 재고를 활용해 같은 서버의 플레이어가 최고 시세와 위시리스트 아이템을 찾도록 돕습니다. </reminders>에서 내 장터 알림을 받을 때도 필요합니다. 닉네임과 UID는 절대 표시되지 않습니다."
+share_star_code_desc: "별하늘 코드 공유\n작물 시세와 상점 아이템 옆에 별하늘 코드를 표시하여, 같은 서버의 다른 Hoyo Buddy 사용자가 내 플래닛을 방문해 작물을 팔거나 쇼핑할 수 있게 합니다. 장터 데이터를 제공하고 게임에서 별하늘 코드를 개방한 경우에만 작동합니다."
+planet_market_crop_alerts_hint: "-# 작물이 원하는 가격이 되면 메시지를 받도록 </reminders>에서 설정하세요"
+planet_market_wishlist_hint: "-# 원하는 아이템이 입고되면 메시지를 받도록 </reminders>에서 설정하세요"
+planet_alerts_title: 쁘띠플래닛 알림
+planet_alerts_desc: "상점 위시리스트, 작물 시세, 일일 접속 알림을 다이렉트 메시지로 받아 보세요."
+planet_alerts_login_title: 일일 접속 알림
+planet_alerts_login_desc: "그날 게임에 접속하지 않은 경우에만 일일 리셋 전에 알려드립니다."
+planet_alerts_hours_before: "일일 리셋 {hours}시간 전"
+planet_alerts_wishlist_title: 상점 위시리스트
+planet_alerts_wishlist_desc: "원하는 의상이나 가구가 글렌 상점에 입고되면 알려드립니다. 아이템은 최대 {limit}개까지 추가할 수 있습니다."
+planet_alerts_add_item: 아이템 추가
+planet_alerts_pick_item: 추가할 아이템 선택
+planet_alerts_remove_item: 아이템 제거
+planet_alerts_crops_title: 작물 시세 알림
+planet_alerts_crops_desc: "작물이 설정한 가격에 도달하면 알려드립니다. 채소 시장은 한 번에 작물 3종을 매입하며, 매주 종류가 바뀝니다."
+planet_alerts_crop_period_toggle: 작물이 바뀌기 전에 알림
+planet_alerts_set_target: 작물의 목표 가격 설정
+planet_alerts_target_price: 이 가격 이상이면 알림
+planet_alerts_target_price_desc: 0을 입력하면 알림이 제거됩니다
+planet_alerts_needs_collection: "⚠️ 위시리스트 및 작물 알림이 일시 중지되었습니다. 알림을 받으려면 </settings>에서 '장터 데이터 제공'을 켜 주세요."
+planet_alerts_needs_star_code: "-# 내 플래닛에 대한 알림만 받습니다. </settings>에서 '별하늘 코드 공유'를 켜면 같은 서버의 다른 Hoyo Buddy 사용자의 플래닛에 대한 알림도 별하늘 코드와 함께 받을 수 있습니다."
+planet_alerts_all_planets: "-# 내 플래닛과, 별하늘 코드를 공유한 같은 서버의 다른 Hoyo Buddy 사용자의 플래닛에 대한 알림을 받습니다."
+planet_alert_own_planet: 내 플래닛
+planet_alert_wishlist_title: 위시리스트에 있는 아이템이 입고되었습니다!
+planet_alert_crops_title: 작물이 목표 가격에 도달했습니다!
+planet_alert_crop_period_title: 판매할 수 있는 작물이 곧 바뀝니다!
+planet_alert_crop_period_desc: "채소 시장의 매입 작물이 {time} 바뀝니다. 그 전에 가지고 있는 작물을 판매하세요."
+planet_alert_login_title: 오늘 아직 쁘띠플래닛에 접속하지 않았습니다!
+planet_alert_login_desc: "{time} 일일 리셋이 진행됩니다. 오늘의 보상과 스타 앵커 3개, 일일 발자취를 놓치지 않도록 그 전에 접속하세요."
+planet_alert_login_error: "오류가 발생하여 쁘띠플래닛 접속 알림이 꺼졌습니다. </reminders>에서 다시 켤 수 있습니다."

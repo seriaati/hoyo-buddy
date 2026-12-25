@@ -75,6 +75,7 @@ class CharacterUI(ClassicSessionView[CharacterState]):
         self._character_detail: yatta.CharacterDetail | None = None
         self._manual_avatar: dict[str, Any] | None = None
 
+        self._main_skills: list[yatta.SkillListSkill] = []
         self._sub_skills: list[yatta.BaseSkill] = []
         self._eidolons: list[yatta.CharacterEidolon] = []
 
@@ -99,23 +100,10 @@ class CharacterUI(ClassicSessionView[CharacterState]):
             self._character_detail = character_detail
             self._manual_avatar = manual_avatar
 
-            main_skills = [
-                (sk, skill.max_level)
-                for skill in character_detail.traces.main_skills
-                for sk in skill.skill_list
-            ]
-            self._main_skill_max_levels = [sk.max_level for sk, _ in main_skills]
-
             self._character_embed = api.get_character_details_embed(
                 character_detail, self.state.character_level, manual_avatar
             )
-            self._main_skill_embeds = [
-                api.get_character_main_skill_embed(
-                    sk, self.state.main_skill_levels.get(index, max_level)
-                )
-                for index, (sk, max_level) in enumerate(main_skills)
-            ]
-            self._load_traces_and_eidolons(api, character_detail)
+            self._load_enhanceable_content(api, character_detail)
             self._story_embeds = [
                 api.get_character_story_embed(story)[0] for story in character_detail.script.stories
             ]
@@ -127,7 +115,7 @@ class CharacterUI(ClassicSessionView[CharacterState]):
                 for voice in character_detail.script.voices
             ]
 
-    def _load_traces_and_eidolons(
+    def _load_enhanceable_content(
         self, api: YattaAPIClient, character_detail: yatta.CharacterDetail
     ) -> None:
         traces = character_detail.traces
@@ -135,6 +123,18 @@ class CharacterUI(ClassicSessionView[CharacterState]):
         if self.state.enhanced:
             traces = character_detail.enhanced_traces or traces
             eidolons = character_detail.enhanced_eidolons or eidolons
+
+        main_skills = [
+            (sk, skill.max_level) for skill in traces.main_skills for sk in skill.skill_list
+        ]
+        self._main_skills = [sk for sk, _ in main_skills]
+        self._main_skill_max_levels = [sk.max_level for sk in self._main_skills]
+        self._main_skill_embeds = [
+            api.get_character_main_skill_embed(
+                sk, self.state.main_skill_levels.get(index, max_level)
+            )
+            for index, (sk, max_level) in enumerate(main_skills)
+        ]
 
         self._sub_skills = traces.sub_skills
         self._eidolons = eidolons
@@ -167,19 +167,21 @@ class CharacterUI(ClassicSessionView[CharacterState]):
                         skill_max_level=self._main_skill_max_levels[self.state.main_skill_index],
                     )
                 )
-                options: list[SelectOption] = []
-                index = 0
-                for skill in self._character_detail.traces.main_skills:
-                    for sk in skill.skill_list:
-                        options.append(
+                if self._character_detail.has_enhancement:
+                    self.add_item(EnhancementToggle(current_toggle=self.state.enhanced))
+                self.add_item(
+                    ItemSelector(
+                        [
                             SelectOption(
                                 label=f"{sk.type}: {sk.name}",
                                 value=str(index),
                                 default=index == self.state.main_skill_index,
                             )
-                        )
-                        index += 1
-                self.add_item(ItemSelector(options, "main_skill_index"))
+                            for index, sk in enumerate(self._main_skills)
+                        ],
+                        "main_skill_index",
+                    )
+                )
             case 2:
                 embed = self._eidolon_embeds[self.state.eidolon_index]
                 if self._character_detail.has_enhancement:
@@ -360,7 +362,7 @@ class EnhancementToggle(ToggleButton[CharacterUI]):
 
         self.view.state.enhanced = self.current_toggle
         async with YattaAPIClient(self.view.locale) as api:
-            self.view._load_traces_and_eidolons(api, self.view._character_detail)
+            self.view._load_enhanceable_content(api, self.view._character_detail)
         await self.view.update(i)
 
 
@@ -390,20 +392,15 @@ class EnterSkilLevel(Button[CharacterUI]):
         if timed_out:
             return
 
-        assert self.view._character_detail is not None
-
         level = self.view.state.main_skill_levels[self.view.state.main_skill_index] = int(
             modal.level.value
         )
 
         async with YattaAPIClient(self.view.locale) as api:
-            skills = [
-                sk
-                for skill in self.view._character_detail.traces.main_skills
-                for sk in skill.skill_list
-            ]
             self.view._main_skill_embeds[self.view.state.main_skill_index] = (
-                api.get_character_main_skill_embed(skills[self.view.state.main_skill_index], level)
+                api.get_character_main_skill_embed(
+                    self.view._main_skills[self.view.state.main_skill_index], level
+                )
             )
 
         await self.view.update(i)

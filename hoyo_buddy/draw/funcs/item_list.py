@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING
 
 from PIL import Image, ImageDraw
@@ -37,8 +38,8 @@ def draw_item_list(
     description_top_padding = 76
     description_left_padding = 144
 
-    rows = min(6, len(items))
     columns = 2 if len(items) > 6 else 1
+    rows = max(6, math.ceil(len(items) / 2)) if columns == 2 else len(items)
 
     im = Image.new(
         "RGB",

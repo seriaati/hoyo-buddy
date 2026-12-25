@@ -602,16 +602,7 @@ class PlanetMarketView(ui.SessionView[PlanetMarketState]):
         lines = [
             f"{PETIT_PLANET_COIN} **{offer.price:,}** · `{offer.star_code}`" for offer in offers
         ]
-        return [
-            ui.TextDisplay(
-                LocaleStr(
-                    custom_str="{offers}\n-# {desc}",
-                    offers="\n".join(lines),
-                    desc=LocaleStr(key="planet_market_offers_desc"),
-                )
-            ),
-            ui.ActionRow(CopyOfferSelect(crop_name, offers)),
-        ]
+        return [ui.TextDisplay("\n".join(lines)), ui.ActionRow(CopyOfferSelect(crop_name, offers))]
 
     def _build_listing(self, listing: MarketListing) -> ui.Section:
         uid_label = get_market_str("uid_label").translate(self.locale)

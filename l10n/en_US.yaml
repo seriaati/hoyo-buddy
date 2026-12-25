@@ -1040,7 +1040,6 @@ planet_market_best_prices_desc: "Crop prices of Hoyo Buddy users on your server"
 planet_market_crop_prices: "Best price you can visit: {best}\nServer average: {average}\nYour planet: {own}\n-# Planets counted: {players}"
 planet_market_pick_crop: "Pick a crop below to see which planets to sell it at."
 planet_market_no_offers: "No one on your server is sharing their Star Code for this crop yet, check back later!"
-planet_market_offers_desc: "Picked at random from the highest prices, so everyone doesn't visit the same planet. Refresh to see others."
 planet_market_share_star_code: Share my Star Code
 planet_market_star_code_closed: "⚠️ Your Star Code is closed, so nobody can visit you yet. Open it in the game's Star Code menu, then refresh here."
 planet_market_share_star_code_desc: "**Want to know which planets to visit?**\nShare your Star Code to see the Star Codes of other players. Hoyo Buddy users on your server can then use yours to visit your planet. You can stop sharing at any time in </settings>."

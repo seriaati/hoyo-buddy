@@ -158,6 +158,7 @@ db.sqlite3-wal
 hoyo_buddy/bot/data/*.json
 !hoyo_buddy/bot/data/nsfw_tags.json
 !hoyo_buddy/bot/data/grafana_dashboard.json
+hoyo_buddy/emoji_ids.json
 .static/*
 .enka_py/
 !.gitkeep

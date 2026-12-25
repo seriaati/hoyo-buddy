@@ -460,6 +460,7 @@ wind: Wind
 yatta_character_detail_page_label: Details
 yatta_character_eidolon_page_label: Eidolons
 yatta_character_embed_description: "{rarity}\nElement: {element}\nPath: {path}\nWorld: {world}\n"
+yatta_character_enhancement_toggle_label: Character enhancement
 yatta_character_skill_aoe_weakness_break_field_value: "AoE: {aoe_weakness_break}"
 yatta_character_skill_energy_field_name: Energy
 yatta_character_skill_energy_generation_field_value: "Generation: {energy_generation}"

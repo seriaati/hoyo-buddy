@@ -19,6 +19,7 @@ from hoyo_buddy.ui import (
     SelectOption,
     SessionState,
     TextInput,
+    ToggleButton,
 )
 from hoyo_buddy.ui.paginator import StaticPaginatorView, paginate_content
 from hoyo_buddy.utils import ephemeral
@@ -40,6 +41,7 @@ class CharacterState(SessionState):
     """Levels entered by the user, by main skill index."""
     sub_skill_index: int = 0
     eidolon_index: int = 0
+    enhanced: bool = True
     story_index: int = 0
     voice_index: int = 0
 
@@ -72,6 +74,9 @@ class CharacterUI(ClassicSessionView[CharacterState]):
 
         self._character_detail: yatta.CharacterDetail | None = None
         self._manual_avatar: dict[str, Any] | None = None
+
+        self._sub_skills: list[yatta.BaseSkill] = []
+        self._eidolons: list[yatta.CharacterEidolon] = []
 
     @staticmethod
     def _convert_manual_avatar(manual_avatar: dict[str, dict[str, str]]) -> dict[str, str]:
@@ -110,13 +115,7 @@ class CharacterUI(ClassicSessionView[CharacterState]):
                 )
                 for index, (sk, max_level) in enumerate(main_skills)
             ]
-            self._sub_skill_embeds = [
-                api.get_character_sub_skill_embed(skill)
-                for skill in character_detail.traces.sub_skills
-            ]
-            self._eidolon_embeds = [
-                api.get_character_eidolon_embed(skill) for skill in character_detail.eidolons
-            ]
+            self._load_traces_and_eidolons(api, character_detail)
             self._story_embeds = [
                 api.get_character_story_embed(story)[0] for story in character_detail.script.stories
             ]
@@ -127,6 +126,24 @@ class CharacterUI(ClassicSessionView[CharacterState]):
                 api.get_character_voice_embed(voice, self.state.character_id)
                 for voice in character_detail.script.voices
             ]
+
+    def _load_traces_and_eidolons(
+        self, api: YattaAPIClient, character_detail: yatta.CharacterDetail
+    ) -> None:
+        traces = character_detail.traces
+        eidolons = character_detail.eidolons
+        if self.state.enhanced:
+            traces = character_detail.enhanced_traces or traces
+            eidolons = character_detail.enhanced_eidolons or eidolons
+
+        self._sub_skills = traces.sub_skills
+        self._eidolons = eidolons
+        self._sub_skill_embeds = [
+            api.get_character_sub_skill_embed(skill) for skill in self._sub_skills
+        ]
+        self._eidolon_embeds = [
+            api.get_character_eidolon_embed(eidolon) for eidolon in self._eidolons
+        ]
 
     async def start(self, i: Interaction) -> None:
         await i.response.defer(ephemeral=ephemeral(i))
@@ -165,6 +182,8 @@ class CharacterUI(ClassicSessionView[CharacterState]):
                 self.add_item(ItemSelector(options, "main_skill_index"))
             case 2:
                 embed = self._eidolon_embeds[self.state.eidolon_index]
+                if self._character_detail.has_enhancement:
+                    self.add_item(EnhancementToggle(current_toggle=self.state.enhanced))
                 self.add_item(
                     ItemSelector(
                         [
@@ -173,13 +192,15 @@ class CharacterUI(ClassicSessionView[CharacterState]):
                                 value=str(index),
                                 default=index == self.state.eidolon_index,
                             )
-                            for index, e in enumerate(self._character_detail.eidolons)
+                            for index, e in enumerate(self._eidolons)
                         ],
                         "eidolon_index",
                     )
                 )
             case 3:
                 embed = self._sub_skill_embeds[self.state.sub_skill_index]
+                if self._character_detail.has_enhancement:
+                    self.add_item(EnhancementToggle(current_toggle=self.state.enhanced))
                 self.add_item(
                     ItemSelector(
                         [
@@ -188,7 +209,7 @@ class CharacterUI(ClassicSessionView[CharacterState]):
                                 value=str(index),
                                 default=index == self.state.sub_skill_index,
                             )
-                            for index, s in enumerate(self._character_detail.traces.sub_skills)
+                            for index, s in enumerate(self._sub_skills)
                             if s.point_type == "Special" and s.name is not None
                         ],
                         "sub_skill_index",
@@ -321,6 +342,25 @@ class ItemSelector(Select["CharacterUI"]):
 
     async def callback(self, i: Interaction) -> Any:
         setattr(self.view.state, self._index_name, int(self.values[0]))
+        await self.view.update(i)
+
+
+class EnhancementToggle(ToggleButton[CharacterUI]):
+    def __init__(self, *, current_toggle: bool) -> None:
+        super().__init__(
+            current_toggle=current_toggle,
+            toggle_label=LocaleStr(key="yatta_character_enhancement_toggle_label"),
+            custom_id="hsr_character_enhancement",
+            row=0,
+        )
+
+    async def callback(self, i: Interaction) -> None:
+        await super().callback(i, edit=False)
+        assert self.view._character_detail is not None
+
+        self.view.state.enhanced = self.current_toggle
+        async with YattaAPIClient(self.view.locale) as api:
+            self.view._load_traces_and_eidolons(api, self.view._character_detail)
         await self.view.update(i)
 
 

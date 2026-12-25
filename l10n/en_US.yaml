@@ -1058,8 +1058,8 @@ planet_alerts_add_item: Add item
 planet_alerts_pick_item: Pick the item to add
 planet_alerts_remove_item: Remove an item
 planet_alerts_crops_title: Crop price alerts
-planet_alerts_crops_desc: "Alerts you when a crop reaches the price you set."
-planet_alerts_crop_period_toggle: Reminder a day before crops change
+planet_alerts_crops_desc: "Alerts you when a crop reaches the price you set. Greenmarket buys 3 crops at a time and switches them weekly."
+planet_alerts_crop_period_toggle: Remind me before crops rotate
 planet_alerts_set_target: Set a target price for a crop
 planet_alerts_target_price: Alert me at this price or higher
 planet_alerts_target_price_desc: Enter 0 to remove the alert
